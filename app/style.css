@@ -69,75 +69,24 @@ body {
   min-height: 0;
 }
 
-.cup-zone {
-  position: relative;
-  flex: 0 0 34%;
-  display: grid;
-  place-items: center;
-}
-
-.cup {
-  position: relative;
-  height: 88%;
-  max-height: 230px;
-  filter: drop-shadow(0 10px 8px rgba(0,0,0,.45));
-  transform-origin: 50% 90%;
-  z-index: 2;
-}
-
-.cup-shadow {
-  position: absolute;
-  bottom: 6%;
-  left: 50%;
-  width: min(46vw, 190px);
-  height: 26px;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%);
-  filter: blur(4px);
-}
-
-.cup.shaking { animation: shake .16s linear infinite; }
-.cup.pour { animation: pour .7s cubic-bezier(.3,.7,.4,1); }
-
-@keyframes shake {
-  0%   { transform: translate(0, 0) rotate(0); }
-  25%  { transform: translate(-7px, -4px) rotate(-5deg); }
-  50%  { transform: translate(5px, 2px) rotate(3deg); }
-  75%  { transform: translate(7px, -5px) rotate(6deg); }
-  100% { transform: translate(0, 0) rotate(0); }
-}
-
-@keyframes pour {
-  0%   { transform: translateY(0) rotate(0); }
-  35%  { transform: translateY(-14px) rotate(-22deg); }
-  100% { transform: translateY(0) rotate(0); }
-}
-
 .tray-zone {
   position: relative;
   flex: 1;
-  display: grid;
-  place-items: center;
   min-height: 0;
 }
 
 .tray {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-content: center;
-  gap: calc(var(--die-size) * .38) calc(var(--die-size) * .32);
-  width: min(92vw, 520px);
-  padding: 10px;
+  position: absolute;
+  inset: 14px 22px;
   perspective: 900px;
 }
-
-/* 5 dés : 3 en haut, 2 en bas */
-.tray[data-count="5"], .tray[data-count="4"] { max-width: calc(var(--die-size) * 4.4); }
 
 .palifico {
   position: absolute;
   top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
   padding: 6px 18px;
   border-radius: 999px;
   font-size: .95rem;
@@ -157,29 +106,15 @@ body {
 
 /* ---------- Dés 3D ---------- */
 .slot {
-  position: relative;
+  position: absolute;
   width: var(--die-size);
   height: var(--die-size);
   transform-style: preserve-3d;
-  transition: transform .28s ease-in, opacity .28s ease-in;
+  transition: scale .2s ease-out;
+  cursor: default;
 }
 
-.tray.in-cup .slot {
-  transform: translateY(-34vh) scale(.35);
-  opacity: 0;
-}
-
-.slot.toss { animation: toss .95s cubic-bezier(.2,.75,.35,1) both; }
-
-@keyframes toss {
-  0%   { transform: translate(var(--from-x, 0), -34vh) scale(.4); opacity: 0; }
-  12%  { opacity: 1; }
-  55%  { transform: translate(0, 0) scale(1); }
-  70%  { transform: translate(0, -9%) scale(1); }
-  85%  { transform: translate(0, 0) scale(1); }
-  92%  { transform: translate(0, -2%) scale(1); }
-  100% { transform: translate(0, 0) scale(1); opacity: 1; }
-}
+.slot.held { scale: .93; }
 
 .place {
   position: absolute;
@@ -337,6 +272,12 @@ body {
 }
 .roll-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #6e4d12, 0 4px 8px rgba(0,0,0,.45), inset 0 1px 0 #fff4cf; }
 .roll-btn:disabled { filter: saturate(.5) brightness(.85); }
+.roll-btn.shaking { animation: jiggle .14s linear infinite; }
+@keyframes jiggle {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -3px 1px; }
+  75% { translate: 3px -1px; }
+}
 .roll-btn.small { width: 100%; padding: 12px 0; font-size: 1rem; margin-top: 8px; }
 
 .hint {
@@ -410,7 +351,6 @@ body {
 @media (max-height: 700px) {
   .title { font-size: 1.3rem; }
   .icon-btn { width: 38px; height: 38px; }
-  .cup-zone { flex-basis: 28%; }
   .controls { gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
   .round-btn { width: 40px; height: 40px; font-size: 1.3rem; }
   .roll-btn { padding: 11px 0; font-size: 1.15rem; }
@@ -419,6 +359,4 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .cube { transition-duration: .2s; }
-  .slot.toss { animation-duration: .3s; }
-  .cup.shaking { animation: none; }
 }
