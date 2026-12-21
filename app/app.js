@@ -106,7 +106,7 @@ const ORIENT = {
   3: [-90, 0],
   4: [90, 0],
 };
-const TILT = 'rotateX(-16deg) rotateY(13deg)';
+const TILT = 'rotateX(-11deg) rotateY(9deg)';
 
 /* ---------------- État ---------------- */
 
@@ -165,6 +165,13 @@ function cubeTransform(d, v) {
   return `${TILT} rotateX(${x + 360 * d.turnsX}deg) rotateY(${y + 360 * d.turnsY}deg)`;
 }
 
+/* Met en valeur la face du résultat et assombrit les faces latérales. */
+function settle(d, v) {
+  d.cube.querySelectorAll('.face.on').forEach((f) => f.classList.remove('on'));
+  d.cube.querySelector(`.f${v}`).classList.add('on');
+  d.cube.classList.add('settled');
+}
+
 function buildDie(i) {
   const slot = document.createElement('div');
   slot.className = 'slot';
@@ -181,6 +188,7 @@ function buildDie(i) {
     </div>`;
   const d = { el: slot, cube: slot.querySelector('.cube'), turnsX: 0, turnsY: 0 };
   d.cube.style.transform = cubeTransform(d, state.values[i]);
+  settle(d, state.values[i]);
   slot.setAttribute('role', 'img');
   slot.setAttribute('aria-label', labelFor(state.values[i]));
   return d;
@@ -234,7 +242,10 @@ function beginShake() {
   cup.classList.remove('pour');
   cup.classList.add('shaking');
   tray.classList.add('in-cup');
-  dice.forEach((d) => d.el.classList.remove('toss'));
+  dice.forEach((d) => {
+    d.el.classList.remove('toss');
+    d.cube.classList.remove('settled');
+  });
   $('btn-roll').disabled = true;
   vibrate(35);
   clearInterval(vibrateTimer);
@@ -263,6 +274,8 @@ function endShake() {
     d.el.classList.add('toss');
     d.cube.style.transform = cubeTransform(d, state.values[i]);
     d.el.setAttribute('aria-label', labelFor(state.values[i]));
+    const v = state.values[i];
+    setTimeout(() => settle(d, v), 820 + i * 55);
   });
 
   setTimeout(() => vibrate([18, 60, 14]), 520);
