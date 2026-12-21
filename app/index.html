@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Perudo</title>
+  <meta name="description" content="Le gobelet de Perudo dans votre poche : 5 dés, secouez et jouez.">
+  <meta name="theme-color" content="#123f27">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Perudo">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="title">Perudo</h1>
+    <button id="btn-settings" class="icon-btn" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <main class="table">
+    <div class="cup-zone">
+      <div class="cup-shadow"></div>
+      <svg id="cup" class="cup" viewBox="0 0 200 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="leather" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#2b170b"/>
+            <stop offset=".18" stop-color="#6a4022"/>
+            <stop offset=".38" stop-color="#a46d43"/>
+            <stop offset=".55" stop-color="#875632"/>
+            <stop offset=".85" stop-color="#4a2a15"/>
+            <stop offset="1" stop-color="#22120a"/>
+          </linearGradient>
+          <linearGradient id="rim" x1="0" x2="1">
+            <stop offset="0" stop-color="#1f1008"/>
+            <stop offset=".35" stop-color="#7a4b2a"/>
+            <stop offset=".6" stop-color="#5c3720"/>
+            <stop offset="1" stop-color="#1a0d06"/>
+          </linearGradient>
+          <radialGradient id="cap" cx=".4" cy=".35" r=".8">
+            <stop offset="0" stop-color="#9a6640"/>
+            <stop offset="1" stop-color="#3d2312"/>
+          </radialGradient>
+          <filter id="grain" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4" result="n"/>
+            <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+            <feComponentTransfer in="g" result="t">
+              <feFuncR type="linear" slope=".45" intercept=".62"/>
+              <feFuncG type="linear" slope=".45" intercept=".62"/>
+              <feFuncB type="linear" slope=".45" intercept=".62"/>
+            </feComponentTransfer>
+            <feBlend in="SourceGraphic" in2="t" mode="multiply" result="b"/>
+            <feComposite in="b" in2="SourceGraphic" operator="in"/>
+          </filter>
+        </defs>
+        <g filter="url(#grain)">
+          <path d="M40 34 L18 196 A82 17 0 0 0 182 196 L160 34 A60 11 0 0 1 40 34 Z" fill="url(#leather)"/>
+          <path d="M18 196 L21 176 A79 16 0 0 0 179 176 L182 196 A82 17 0 0 1 18 196 Z" fill="url(#rim)"/>
+          <ellipse cx="100" cy="34" rx="60" ry="11" fill="url(#cap)"/>
+        </g>
+        <path d="M24 186 A77 15 0 0 0 176 186" fill="none" stroke="#e9d4a6" stroke-width="1.6" stroke-dasharray="5 4" opacity=".85"/>
+        <path d="M39 48 A61 11 0 0 0 161 48" fill="none" stroke="#e9d4a6" stroke-width="1.4" stroke-dasharray="5 4" opacity=".75"/>
+        <path d="M70 40 Q64 110 56 190" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="10" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="tray-zone">
+      <div id="palifico" class="palifico" hidden>Palifico</div>
+      <div id="tray" class="tray" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer class="controls">
+    <div class="count" role="group" aria-label="Nombre de dés">
+      <button id="btn-minus" class="round-btn" aria-label="Perdre un dé">−</button>
+      <div class="count-label"><span id="count">5</span> <span id="count-word">dés</span></div>
+      <button id="btn-plus" class="round-btn" aria-label="Regagner un dé">+</button>
+    </div>
+    <button id="btn-roll" class="roll-btn">Lancer</button>
+    <p id="hint" class="hint">ou secouez le téléphone</p>
+  </footer>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog" class="sheet-inner">
+      <h2>Réglages</h2>
+
+      <section>
+        <h3>Couleur des dés</h3>
+        <div id="color-list" class="swatches"></div>
+      </section>
+
+      <section>
+        <h3>Symbole de la face spéciale</h3>
+        <div id="logo-list" class="logos"></div>
+      </section>
+
+      <section class="toggles">
+        <label class="toggle">
+          <input type="checkbox" id="opt-vibrate">
+          <span>Vibration</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="opt-shake">
+          <span>Secouer pour lancer</span>
+        </label>
+      </section>
+
+      <button class="roll-btn small" value="close">Fermer</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

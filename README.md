@@ -1,1 +1,60 @@
-# Perudo
+# Perudo : le gobelet
+
+Une application web pour téléphone qui remplace le gobelet et les 5 dés du Perudo.
+Chaque joueur l'ouvre sur son propre téléphone et on joue autour de la table comme
+avec de vrais gobelets.
+
+**Adresse (une fois déployée) :** https://bepo-xiv.github.io/perudo/
+
+## Fonctionnement
+
+- **5 dés** : faces 2 à 6 en points, la 6e face (le « 1 ») porte un symbole.
+- **Lancer** : secouez le téléphone, ou touchez « Lancer ».
+  Sur iPhone, le premier appui sur « Lancer » demande l'accès aux capteurs de mouvement.
+- **− / +** : perdre un dé (de 5 à 1) ou en regagner un après une Calza.
+- **Palifico** : un badge s'affiche quand il ne reste qu'un dé.
+- **Réglages** (roue dentée) : couleur des dés, symbole de la face spéciale
+  (oiseau, soleil inca, condor, œil, erlenmeyer), vibration, secousse.
+- Les réglages et le dernier lancer restent enregistrés sur le téléphone.
+- L'appli fonctionne **hors ligne** après la première ouverture.
+- Le tirage utilise le générateur aléatoire cryptographique du navigateur.
+
+## Installer sur le téléphone
+
+- **iPhone (Safari)** : bouton Partager, puis « Sur l'écran d'accueil ».
+- **Android (Chrome)** : menu ⋮, puis « Installer l'application ».
+
+## Structure
+
+```
+app/                  l'application (servie telle quelle, sans compilation)
+  index.html
+  style.css
+  app.js              logique : dés, lancer, secousse, réglages, symboles
+  sw.js               service worker (hors ligne)
+  manifest.webmanifest
+  icons/
+.github/workflows/pages.yml   déploiement automatique sur GitHub Pages
+```
+
+## Ajouter un symbole
+
+Dans `app/app.js`, ajoutez une entrée à l'objet `LOGOS` : un dessin SVG dans
+un carré de 100 × 100. `currentColor` prend la couleur des points, et les classes
+`cut` (remplissage) et `cut-s` (contour) prennent la couleur du dé, pour évider.
+
+## Tester en local
+
+```sh
+cd app && python3 -m http.server 8000
+```
+
+puis ouvrez http://localhost:8000.
+
+## Déploiement
+
+Le workflow `.github/workflows/pages.yml` publie le dossier `app/` à chaque push sur `main`.
+Prérequis, à faire une fois :
+
+1. Rendre le dépôt public (Settings → General → Danger Zone → Change visibility).
+2. Settings → Pages → Source : **GitHub Actions**.
