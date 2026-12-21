@@ -193,7 +193,6 @@ const TILT = 'rotateX(-11deg) rotateY(9deg)';
 const defaults = {
   count: 5,
   values: [],
-  next: [],
   color: 'rouge',
   logo: 'poisson',
   vibrate: true,
@@ -202,18 +201,19 @@ const defaults = {
 
 const state = Object.assign({}, defaults, load());
 delete state.frozen;
+delete state.next;
 state.count = clamp(Number.isFinite(+state.count) ? state.count | 0 : defaults.count, MIN_DICE, MAX_DICE);
 if (!COLORS[state.color]) state.color = defaults.color;
 if (!LOGOS[state.logo]) state.logo = defaults.logo;
 if (!Array.isArray(state.values)) state.values = [];
 while (state.values.length < MAX_DICE) state.values.push(randomFace());
-fillNext();
 
 const dice = []; // { el, place, cube, turnsX, turnsY, cell, anim }
 let phase = 'idle'; // idle | shaking | landing
 let layout = null;  // { size, cell, cols, rows, ox, oy }
 let undo = null;    // état d'avant le dernier lancer
 let spareUsed = false;
+let preds = [];      // valeur prévue pour chaque dé (0 : rien)
 const MAGNET = 0.2; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
 
 function load() {
@@ -239,19 +239,8 @@ function randomFace() {
   return (buf[0] % 6) + 1;
 }
 
-function fillNext() {
-  if (!Array.isArray(state.next)) state.next = [];
-  while (state.next.length < MAX_DICE) state.next.push(randomFace());
-}
-
 /* Valeurs d'un lancer de n dés. */
 function rollValues(n) {
-  if (seer()) {
-    const v = state.next.slice(0, n);
-    state.next = [];
-    fillNext();
-    return v;
-  }
   const v = [];
   for (let i = 0; i < n; i++) {
     if (combo('gris', 'aimant') && i > 0 && Math.random() < MAGNET) {
@@ -318,9 +307,11 @@ function buildDie(i) {
     <div class="place">
       <div class="shadow"></div>
       <div class="cube instant">${faces}</div>
+      <div class="omen" aria-hidden="true"></div>
     </div>`;
   const d = {
     el: slot, place: slot.querySelector('.place'), cube: slot.querySelector('.cube'),
+    omen: slot.querySelector('.omen'),
     turnsX: 0, turnsY: 0, cell: -1, anim: null, lastTap: 0,
   };
   d.cube.style.transform = cubeTransform(d, state.values[i]);
@@ -381,6 +372,7 @@ function renderTray() {
     tray.appendChild(d.el);
   }
   scatter();
+  if (!spareUsed) makePreds();
   requestAnimationFrame(() => dice.forEach((d) => d.cube.classList.remove('instant')));
   renderCount();
 }
@@ -396,14 +388,17 @@ function renderCount() {
   renderOmen();
 }
 
-/* Petit filigrane dans le coin du tapis. */
+/* Filigrane sur les dés sans symbole : la valeur qu'ils prendraient. */
+function makePreds() {
+  preds = state.values.slice(0, state.count).map((v) => (v === 1 ? 0 : randomFace()));
+}
+
 function renderOmen() {
-  const el = $('omen');
-  if (!seer() || state.count === 0) {
-    el.textContent = '';
-    return;
-  }
-  el.textContent = state.next.slice(0, state.count).map((v) => (v === 1 ? '✱' : v)).join(' ');
+  const show = seer() && !spareUsed && phase === 'idle';
+  dice.forEach((d, i) => {
+    const v = show ? preds[i] : 0;
+    d.omen.textContent = v ? (v === 1 ? '✱' : String(v)) : '';
+  });
 }
 
 function applyColor() {
@@ -417,18 +412,20 @@ function applyColor() {
 
 /* ---------------- Toucher un dé ---------------- */
 
-/* Double toucher : nouvelle valeur pour ce dé, une fois entre deux lancers. */
+/* Double toucher sur un dé sans symbole : il prend la valeur prévue,
+   une seule fois entre deux lancers ; les filigranes disparaissent. */
 function onDieTap(i) {
   const d = dice[i];
   const now = Date.now();
   const double = now - d.lastTap < 350;
   d.lastTap = double ? 0 : now;
-  if (!double || !seer() || spareUsed || phase !== 'idle') return;
+  if (!double || !seer() || spareUsed || phase !== 'idle' || !preds[i]) return;
   spareUsed = true;
-  state.values[i] = randomFace();
+  state.values[i] = preds[i];
   save();
   showNow(d, state.values[i]);
   d.el.setAttribute('aria-label', labelFor(state.values[i]));
+  renderOmen();
 }
 
 /* ---------------- Lancer ---------------- */
@@ -450,6 +447,7 @@ function snapshot() {
   return {
     values: state.values.slice(),
     spareUsed,
+    preds: preds.slice(),
     dice: dice.map((d) => ({
       cell: d.cell, left: d.el.style.left, top: d.el.style.top, rot: d.place.style.transform,
     })),
@@ -485,6 +483,7 @@ function endShake() {
 
   rollValues(state.count).forEach((v, i) => { state.values[i] = v; });
   spareUsed = false;
+  makePreds();
   save();
   scatter();
 
@@ -528,6 +527,7 @@ function undoRoll() {
   if (phase !== 'idle' || !undo || undo.dice.length !== dice.length) return;
   state.values.splice(0, undo.values.length, ...undo.values);
   spareUsed = undo.spareUsed;
+  preds = undo.preds;
   dice.forEach((d, i) => {
     const p = undo.dice[i];
     if (d.anim) d.anim.cancel();

@@ -281,12 +281,12 @@ body {
 
 .omen {
   position: absolute;
-  left: 10px;
-  bottom: 4px;
-  font: 10px/1 Georgia, serif;
-  letter-spacing: .15em;
-  color: #fff;
-  opacity: .16;
+  top: 10%;
+  right: 12%;
+  font: bold calc(var(--die-size) * .2)/1 Georgia, serif;
+  color: var(--die-pip);
+  opacity: .22;
+  transform: translateZ(calc(var(--die-size) * .7));
   pointer-events: none;
 }
 
