@@ -215,6 +215,7 @@ let undo = null;    // état d'avant le dernier lancer
 let spareUsed = false;
 let preds = [];      // valeur prévue pour chaque dé (0 : rien)
 const MAGNET = 0.35; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
+const CLOVER = 0.345; // chance du symbole
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
@@ -229,12 +230,12 @@ function seer() { return combo('violet', 'oeil'); }
 
 /* Tirage 1..6 via crypto (rejet des valeurs biaisées). */
 function randomFace() {
-  const buf = new Uint8Array(1);
   if (combo('vert', 'trefle')) {
-    do { crypto.getRandomValues(buf); } while (buf[0] >= 255);
-    const r = buf[0] % 15;
-    return r < 5 ? 1 : 2 + (r % 5);
+    const u = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+    if (u < CLOVER) return 1;
+    return 2 + Math.min(4, Math.floor(((u - CLOVER) / (1 - CLOVER)) * 5));
   }
+  const buf = new Uint8Array(1);
   do { crypto.getRandomValues(buf); } while (buf[0] >= 252);
   return (buf[0] % 6) + 1;
 }
