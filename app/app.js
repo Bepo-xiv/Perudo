@@ -216,6 +216,7 @@ let spareUsed = false;
 let preds = [];      // valeur prévue pour chaque dé (0 : rien)
 const MAGNET = 0.35; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
 const CLOVER = 0.345; // chance du symbole
+const OMEN_SYMBOL = 0.076; // chance du symbole dans un filigrane
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
@@ -391,7 +392,13 @@ function renderCount() {
 
 /* Filigrane sur les dés sans symbole : la valeur qu'ils prendraient. */
 function makePreds() {
-  preds = state.values.slice(0, state.count).map((v) => (v === 1 ? 0 : randomFace()));
+  preds = state.values.slice(0, state.count).map((v) => (v === 1 ? 0 : predFace()));
+}
+
+function predFace() {
+  const u = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  if (u < OMEN_SYMBOL) return 1;
+  return 2 + Math.min(4, Math.floor(((u - OMEN_SYMBOL) / (1 - OMEN_SYMBOL)) * 5));
 }
 
 function renderOmen() {
