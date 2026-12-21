@@ -4,7 +4,7 @@ Une application web pour téléphone qui remplace le gobelet et les 5 dés du Pe
 Chaque joueur l'ouvre sur son propre téléphone et on joue autour de la table comme
 avec de vrais gobelets.
 
-**Adresse (une fois déployée) :** https://bepo-xiv.github.io/perudo/
+**Adresse :** https://bepo-xiv.github.io/Perudo/
 
 ## Fonctionnement
 
