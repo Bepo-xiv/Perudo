@@ -15,8 +15,8 @@ avec de vrais gobelets.
 - **− / +** : de 0 à 10 dés (5 au départ).
 - **Palifico** : un badge s'affiche quand il ne reste qu'un dé.
 - **Réglages** (roue dentée) : couleur des dés, symbole de la face spéciale
-  (poisson, trèfle, soleil, tête de mort, pentacle,
-  erlenmeyer, horloge, bateau), vibration, secousse.
+  (tentacule, trèfle, soleil, tête de mort, pentacle, erlenmeyer, horloge,
+  bateau, canne à sucre, serpent, pneu, couronne), vibration, secousse.
 - Les réglages et le dernier lancer restent enregistrés sur le téléphone.
 - L'appli fonctionne **hors ligne** après la première ouverture.
 - Le tirage utilise le générateur aléatoire cryptographique du navigateur.
