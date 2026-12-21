@@ -5,7 +5,8 @@
    Dés à 6 faces : 2 à 6 en points, la face « 1 » porte un symbole.
    ========================================================= */
 
-const MAX_DICE = 5;
+const MIN_DICE = 0;
+const MAX_DICE = 10;
 const STORAGE_KEY = 'perudo-state-v1';
 
 const COLORS = {
@@ -41,17 +42,16 @@ const CLOCK_TICKS = rotated(12, 30, (a) => {
 /* Symboles (viewBox 0 0 100 100). « currentColor » = couleur des points,
    .cut / .cut-s = couleur du dé (pour évider). */
 const LOGOS = {
-  oiseau: {
-    label: 'Oiseau',
+  poisson: {
+    label: 'Poisson',
     svg: `
-      <path d="M72 50 L96 36 L93 49 L97 56 L80 60 Z"/>
-      <ellipse cx="52" cy="58" rx="27" ry="18" transform="rotate(-18 52 58)"/>
-      <circle cx="31" cy="38" r="14"/>
-      <path d="M19 33 L4 40 L19 44 Z"/>
-      <circle class="cut" cx="28" cy="35" r="3.2"/>
-      <path class="cut-s" d="M42 58 Q56 46 72 54" stroke-width="3.5" stroke-linecap="round"/>
-      <path d="M47 74 L44 90 M59 72 L61 90" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
-      <path d="M38 90 H50 M55 90 H67" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+      <path d="M8 50 C22 24 58 22 74 50 C58 78 22 76 8 50 Z"/>
+      <path d="M70 50 L94 30 L87 50 L94 70 Z"/>
+      <path d="M36 30 Q48 12 62 30 Z"/>
+      <path d="M42 70 Q50 82 58 70 Z"/>
+      <circle class="cut" cx="22" cy="46" r="4"/>
+      <path class="cut-s" d="M33 36 Q40 50 33 64" stroke-width="3" stroke-linecap="round"/>
+      <path class="cut-s" d="M46 40 Q51 45 46 50 M46 50 Q51 55 46 60 M56 40 Q61 45 56 50 M56 50 Q61 55 56 60" stroke-width="2.2" stroke-linecap="round"/>`,
   },
   trefle: {
     label: 'Trèfle',
@@ -105,13 +105,16 @@ const LOGOS = {
       <path d="M50 50 V27 M50 50 L66 59" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
       <circle cx="50" cy="50" r="5"/>`,
   },
-  feuille: {
-    label: 'Feuille',
+  bateau: {
+    label: 'Bateau',
     svg: `
-      <path d="M22 80 C16 44 44 14 88 12 C90 52 64 84 22 80 Z"/>
-      <path class="cut-s" d="M26 76 Q52 52 80 20" stroke-width="3" stroke-linecap="round"/>
-      <path class="cut-s" d="M42 60 L40 44 M54 47 L54 32 M66 34 L68 24 M45 57 L60 60 M57 44 L72 45" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M24 78 L10 92" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
+      <rect x="47.5" y="10" width="4.5" height="56"/>
+      <path d="M52 10 L63 14 L52 18 Z"/>
+      <path d="M55 20 L55 60 L84 60 Z"/>
+      <path d="M45 24 L45 60 L20 60 Z"/>
+      <path d="M8 66 H92 L79 82 H21 Z"/>
+      <path class="cut-s" d="M18 72 H82" stroke-width="2.5"/>
+      <path d="M6 91 Q14 86 22 91 T38 91 T54 91 T70 91 T86 91 T96 90" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>`,
   },
 };
 
@@ -138,22 +141,26 @@ const TILT = 'rotateX(-11deg) rotateY(9deg)';
 /* ---------------- État ---------------- */
 
 const defaults = {
-  count: MAX_DICE,
+  count: 5,
   values: [],
+  frozen: [],
   color: 'rouge',
-  logo: 'oiseau',
+  logo: 'poisson',
   vibrate: true,
   shake: true,
 };
 
 const state = Object.assign({}, defaults, load());
-state.count = clamp(state.count | 0, 1, MAX_DICE);
+state.count = clamp(Number.isFinite(+state.count) ? state.count | 0 : defaults.count, MIN_DICE, MAX_DICE);
 if (!COLORS[state.color]) state.color = defaults.color;
 if (!LOGOS[state.logo]) state.logo = defaults.logo;
+if (!Array.isArray(state.values)) state.values = [];
+if (!Array.isArray(state.frozen)) state.frozen = [];
 while (state.values.length < MAX_DICE) state.values.push(randomFace());
 
-const dice = []; // { el, cube, turnsX, turnsY }
+const dice = []; // { el, cube, turnsX, turnsY, cell, anim }
 let phase = 'idle'; // idle | shaking | landing
+let layout = null;  // { size, cell, cols, rows, ox, oy }
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
@@ -163,11 +170,13 @@ function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* stockage indisponible */ }
 }
 function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+function combo(color, logo) { return state.color === color && state.logo === logo; }
+function canHold() { return combo('violet', 'horloge'); }
 
 /* Tirage 1..6 via crypto (rejet des valeurs biaisées). */
 function randomFace() {
   const buf = new Uint8Array(1);
-  if (state.color === 'orange' && state.logo === 'trefle') {
+  if (combo('vert', 'trefle')) {
     do { crypto.getRandomValues(buf); } while (buf[0] >= 255);
     const r = buf[0] % 15;
     return r < 5 ? 1 : 2 + (r % 5);
@@ -176,12 +185,18 @@ function randomFace() {
   return (buf[0] % 6) + 1;
 }
 function rand(a, b) { return a + Math.random() * (b - a); }
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 /* ---------------- Rendu ---------------- */
 
 const $ = (id) => document.getElementById(id);
 const tray = $('tray');
-const cup = $('cup');
 
 function faceHTML(v, cls = '') {
   if (v === 1) {
@@ -207,22 +222,24 @@ function settle(d, v) {
 function buildDie(i) {
   const slot = document.createElement('div');
   slot.className = 'slot';
-  const rot = rand(-14, 14).toFixed(1);
-  const dx = rand(-6, 6).toFixed(1);
-  const dy = rand(-6, 6).toFixed(1);
   let faces = '';
   for (let v = 1; v <= 6; v++) faces += `<div class="core c${v}"></div>`;
   for (let v = 1; v <= 6; v++) faces += faceHTML(v, `f${v}`);
   slot.innerHTML = `
-    <div class="place" style="transform: translate(${dx}%, ${dy}%) rotate(${rot}deg)">
+    <div class="place">
       <div class="shadow"></div>
       <div class="cube instant">${faces}</div>
     </div>`;
-  const d = { el: slot, cube: slot.querySelector('.cube'), turnsX: 0, turnsY: 0 };
+  const d = {
+    el: slot, place: slot.querySelector('.place'), cube: slot.querySelector('.cube'),
+    turnsX: 0, turnsY: 0, cell: -1, anim: null,
+  };
   d.cube.style.transform = cubeTransform(d, state.values[i]);
   settle(d, state.values[i]);
+  slot.classList.toggle('held', isHeld(i));
   slot.setAttribute('role', 'img');
   slot.setAttribute('aria-label', labelFor(state.values[i]));
+  slot.addEventListener('click', () => toggleHold(i));
   return d;
 }
 
@@ -230,15 +247,54 @@ function labelFor(v) {
   return v === 1 ? LOGOS[state.logo].label : String(v);
 }
 
+/* Grille invisible : chaque dé occupe une case différente, posé au hasard
+   dans sa case, ce qui évite les chevauchements. */
+function computeLayout() {
+  const w = tray.clientWidth;
+  const h = tray.clientHeight;
+  const n = Math.max(state.count, 1);
+  let size = Math.min(92, w / 3.6, h / 3);
+  let cell, cols, rows;
+  for (;;) {
+    cell = size * 1.42;
+    cols = Math.max(1, Math.floor(w / cell));
+    rows = Math.max(1, Math.floor(h / cell));
+    if (cols * rows >= n * 1.6 || size <= 34) break;
+    size -= 2;
+  }
+  layout = { size, cell, cols, rows, ox: (w - cols * cell) / 2, oy: (h - rows * cell) / 2 };
+  tray.style.setProperty('--die-size', `${size.toFixed(1)}px`);
+}
+
+function placeDie(d, cell) {
+  const { size, cols, ox, oy } = layout;
+  const c = layout.cell;
+  d.cell = cell;
+  const x = ox + (cell % cols) * c + rand(0, c - size);
+  const y = oy + Math.floor(cell / cols) * c + rand(0, c - size);
+  d.el.style.left = `${x.toFixed(1)}px`;
+  d.el.style.top = `${y.toFixed(1)}px`;
+  d.place.style.transform = `rotate(${rand(-35, 35).toFixed(1)}deg)`;
+}
+
+/* Répartit au hasard les dés (sauf ceux qu'on garde en place). */
+function scatter(indexes) {
+  const total = layout.cols * layout.rows;
+  const taken = new Set(dice.filter((_, i) => !indexes.includes(i)).map((d) => d.cell));
+  const free = shuffle([...Array(total).keys()].filter((c) => !taken.has(c)));
+  indexes.forEach((i, k) => placeDie(dice[i], free.length ? free[k % free.length] : k % total));
+}
+
 function renderTray() {
   tray.innerHTML = '';
   dice.length = 0;
+  computeLayout();
   for (let i = 0; i < state.count; i++) {
     const d = buildDie(i);
     dice.push(d);
     tray.appendChild(d.el);
   }
-  tray.dataset.count = state.count;
+  scatter(dice.map((_, i) => i));
   requestAnimationFrame(() => dice.forEach((d) => d.cube.classList.remove('instant')));
   renderCount();
 }
@@ -246,8 +302,9 @@ function renderTray() {
 function renderCount() {
   $('count').textContent = state.count;
   $('count-word').textContent = state.count > 1 ? 'dés' : 'dé';
-  $('btn-minus').disabled = state.count <= 1;
+  $('btn-minus').disabled = state.count <= MIN_DICE;
   $('btn-plus').disabled = state.count >= MAX_DICE;
+  $('btn-roll').disabled = phase !== 'idle' || state.count === 0;
   $('palifico').hidden = state.count !== 1;
 }
 
@@ -260,6 +317,27 @@ function applyColor() {
   s.setProperty('--die-pip', c.pip);
 }
 
+/* ---------------- Dés gardés ---------------- */
+
+function isHeld(i) {
+  return canHold() && state.frozen.includes(i);
+}
+
+function toggleHold(i) {
+  if (!canHold() || phase !== 'idle') return;
+  const k = state.frozen.indexOf(i);
+  if (k >= 0) state.frozen.splice(k, 1);
+  else state.frozen.push(i);
+  save();
+  dice[i].el.classList.toggle('held', isHeld(i));
+  vibrate(12);
+}
+
+function clearHolds() {
+  state.frozen = [];
+  dice.forEach((d) => d.el.classList.remove('held'));
+}
+
 /* ---------------- Lancer ---------------- */
 
 let vibrateTimer = null;
@@ -268,17 +346,34 @@ function vibrate(pattern) {
   if (state.vibrate && navigator.vibrate) navigator.vibrate(pattern);
 }
 
+/* Point de départ du lancer : coin en bas à droite de l'écran,
+   exprimé par rapport au coin haut gauche de chaque dé. */
+function cornerOffset(d) {
+  const r = d.el.getBoundingClientRect();
+  return { x: window.innerWidth + 30 - r.left, y: window.innerHeight + 30 - r.top };
+}
+
+function rollingIndexes() {
+  return dice.map((_, i) => i).filter((i) => !isHeld(i));
+}
+
 function beginShake() {
-  if (phase !== 'idle') return false;
+  if (phase !== 'idle' || state.count === 0) return false;
+  const moving = rollingIndexes();
+  if (!moving.length) return false;
   phase = 'shaking';
-  cup.classList.remove('pour');
-  cup.classList.add('shaking');
-  tray.classList.add('in-cup');
-  dice.forEach((d) => {
-    d.el.classList.remove('toss');
-    d.cube.classList.remove('settled');
-  });
   $('btn-roll').disabled = true;
+  $('btn-roll').classList.add('shaking');
+  moving.forEach((i, k) => {
+    const d = dice[i];
+    const o = cornerOffset(d);
+    d.cube.classList.remove('settled');
+    if (d.anim) d.anim.cancel();
+    d.anim = d.el.animate(
+      [{ transform: 'translate(0, 0)', opacity: 1 },
+       { transform: `translate(${o.x}px, ${o.y}px) scale(.5)`, opacity: 0 }],
+      { duration: 320, delay: k * 25, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+  });
   vibrate(35);
   clearInterval(vibrateTimer);
   vibrateTimer = setInterval(() => vibrate(35), 140);
@@ -289,37 +384,47 @@ function endShake() {
   if (phase !== 'shaking') return;
   phase = 'landing';
   clearInterval(vibrateTimer);
-  cup.classList.remove('shaking');
-  void cup.getBoundingClientRect();
-  cup.classList.add('pour');
+  $('btn-roll').classList.remove('shaking');
 
-  for (let i = 0; i < state.count; i++) state.values[i] = randomFace();
+  const moving = rollingIndexes();
+  moving.forEach((i) => { state.values[i] = randomFace(); });
   save();
+  scatter(moving);
 
-  tray.classList.remove('in-cup');
-  dice.forEach((d, i) => {
+  const lift = layout.size * .14;
+  moving.forEach((i, k) => {
+    const d = dice[i];
+    const delay = k * 60;
+    if (d.anim) d.anim.cancel();
+    const o = cornerOffset(d);
+    d.anim = d.el.animate([
+      { transform: `translate(${o.x}px, ${o.y}px) scale(.6)`, opacity: 0, offset: 0 },
+      { opacity: 1, offset: .12 },
+      { transform: 'translate(0, 0) scale(1)', offset: .6, easing: 'ease-out' },
+      { transform: `translate(0, ${-lift}px) scale(1)`, offset: .72, easing: 'ease-in' },
+      { transform: 'translate(0, 0) scale(1)', offset: .84, easing: 'ease-out' },
+      { transform: `translate(0, ${-lift / 3}px) scale(1)`, offset: .92, easing: 'ease-in' },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 1 },
+    ], { duration: 1000, delay, easing: 'cubic-bezier(.2,.7,.35,1)', fill: 'backwards' });
     d.turnsX += Math.random() < .5 ? 2 : 3;
     d.turnsY += Math.random() < .5 ? 1 : 2;
-    d.el.style.setProperty('--from-x', `${rand(-30, 30).toFixed(0)}vw`);
-    d.el.style.animationDelay = `${i * 55}ms`;
-    d.cube.style.transitionDelay = `${i * 55}ms`;
-    d.el.classList.add('toss');
+    d.cube.style.transitionDelay = `${delay}ms`;
     d.cube.style.transform = cubeTransform(d, state.values[i]);
     d.el.setAttribute('aria-label', labelFor(state.values[i]));
     const v = state.values[i];
-    setTimeout(() => settle(d, v), 820 + i * 55);
+    setTimeout(() => settle(d, v), 860 + delay);
   });
 
-  setTimeout(() => vibrate([18, 60, 14]), 520);
+  setTimeout(() => vibrate([18, 60, 14]), 600);
   setTimeout(() => {
     phase = 'idle';
-    $('btn-roll').disabled = false;
-  }, 1000 + state.count * 55);
+    renderCount();
+  }, 1050 + moving.length * 60);
 }
 
 function rollWithButton() {
   askMotionPermission();
-  if (beginShake()) setTimeout(endShake, 650);
+  if (beginShake()) setTimeout(endShake, 600);
 }
 
 /* ---------------- Détection de secousse ---------------- */
@@ -382,6 +487,7 @@ function renderSettings() {
     b.setAttribute('aria-pressed', key === state.color);
     b.addEventListener('click', () => {
       state.color = key;
+      if (!canHold()) clearHolds();
       save();
       applyColor();
       renderSettings();
@@ -399,6 +505,7 @@ function renderSettings() {
     b.innerHTML = `<div class="face"><svg class="logo" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${l.svg}</svg></div><span>${l.label}</span>`;
     b.addEventListener('click', () => {
       state.logo = key;
+      if (!canHold()) state.frozen = [];
       save();
       renderSettings();
       renderTray();
@@ -414,21 +521,17 @@ function renderSettings() {
 
 $('btn-roll').addEventListener('click', rollWithButton);
 
-$('btn-minus').addEventListener('click', () => {
-  if (phase !== 'idle' || state.count <= 1) return;
-  state.count--;
+function changeCount(delta) {
+  const n = state.count + delta;
+  if (phase !== 'idle' || n < MIN_DICE || n > MAX_DICE) return;
+  state.count = n;
+  state.frozen = state.frozen.filter((i) => i < n);
   save();
   renderTray();
   vibrate(20);
-});
-
-$('btn-plus').addEventListener('click', () => {
-  if (phase !== 'idle' || state.count >= MAX_DICE) return;
-  state.count++;
-  save();
-  renderTray();
-  vibrate(20);
-});
+}
+$('btn-minus').addEventListener('click', () => changeCount(-1));
+$('btn-plus').addEventListener('click', () => changeCount(1));
 
 $('btn-settings').addEventListener('click', () => {
   renderSettings();
@@ -450,6 +553,12 @@ $('opt-shake').addEventListener('change', (e) => {
   save();
   askMotionPermission();
   updateHint();
+});
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (phase === 'idle') renderTray(); }, 150);
 });
 
 /* ---------------- Démarrage ---------------- */

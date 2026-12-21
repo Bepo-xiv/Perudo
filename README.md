@@ -1,6 +1,6 @@
 # Perudo : le gobelet
 
-Une application web pour téléphone qui remplace le gobelet et les 5 dés du Perudo.
+Une application web pour téléphone qui remplace le gobelet et les dés du Perudo.
 Chaque joueur l'ouvre sur son propre téléphone et on joue autour de la table comme
 avec de vrais gobelets.
 
@@ -8,14 +8,15 @@ avec de vrais gobelets.
 
 ## Fonctionnement
 
-- **5 dés** : faces 2 à 6 en points, la 6e face (le « 1 ») porte un symbole.
-- **Lancer** : secouez le téléphone, ou touchez « Lancer ».
+- **Dés** : faces 2 à 6 en points, la 6e face (le « 1 ») porte un symbole.
+- **Lancer** : secouez le téléphone, ou touchez « Lancer ». Les dés arrivent du coin
+  en bas à droite et se répartissent au hasard sur le tapis.
   Sur iPhone, le premier appui sur « Lancer » demande l'accès aux capteurs de mouvement.
-- **− / +** : perdre un dé (de 5 à 1) ou en regagner un après une Calza.
+- **− / +** : de 0 à 10 dés (5 au départ).
 - **Palifico** : un badge s'affiche quand il ne reste qu'un dé.
 - **Réglages** (roue dentée) : couleur des dés, symbole de la face spéciale
-  (oiseau, trèfle, soleil, tête de mort, pentacle,
-  erlenmeyer, horloge, feuille), vibration, secousse.
+  (poisson, trèfle, soleil, tête de mort, pentacle,
+  erlenmeyer, horloge, bateau), vibration, secousse.
 - Les réglages et le dernier lancer restent enregistrés sur le téléphone.
 - L'appli fonctionne **hors ligne** après la première ouverture.
 - Le tirage utilise le générateur aléatoire cryptographique du navigateur.

@@ -1,5 +1,5 @@
 /* Service worker : l'appli fonctionne hors ligne une fois ouverte. */
-const CACHE = 'perudo-v1';
+const CACHE = 'perudo-v2';
 const ASSETS = [
   './',
   'index.html',
