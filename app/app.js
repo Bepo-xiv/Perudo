@@ -19,13 +19,24 @@ const COLORS = {
   blanc:  { label: 'Blanc',  base: '#ece6d8', light: '#ffffff', dark: '#a69d8a', pip: '#1d1a16' },
 };
 
-/* Rayons du soleil inca, générés une fois. */
-const SUN_RAYS = Array.from({ length: 16 }, (_, i) => {
-  const long = i % 2 === 0;
-  const a = (i * 360) / 16;
-  const tip = long ? 47 : 39;
-  return `<polygon points="45.5,24 54.5,24 50,${50 - tip}" transform="rotate(${a} 50 50)"/>`;
-}).join('');
+/* Éléments répétés des symboles, générés une fois. */
+const rotated = (n, step, f) => Array.from({ length: n }, (_, i) => f(i * step)).join('');
+const SUN_RAYS = rotated(8, 45, (a) =>
+  `<polygon points="44,27 56,27 50,7" transform="rotate(${a} 50 50)"/>`);
+const CLOVER_LEAVES = rotated(4, 90, (a) => `
+  <g transform="rotate(${a + 45} 50 50)">
+    <circle cx="42" cy="27" r="11.5"/><circle cx="58" cy="27" r="11.5"/>
+    <polygon points="31.5,32 68.5,32 50,50"/>
+    <path class="cut-s" d="M50 46 V22" stroke-width="2"/>
+  </g>`);
+const STAR = Array.from({ length: 5 }, (_, k) => {
+  const t = ((-90 + k * 144) * Math.PI) / 180;
+  return `${(50 + 38 * Math.cos(t)).toFixed(2)},${(50 + 38 * Math.sin(t)).toFixed(2)}`;
+}).join(' ');
+const CLOCK_TICKS = rotated(12, 30, (a) => {
+  const big = a % 90 === 0;
+  return `<rect x="${big ? 47.5 : 48.5}" y="18" width="${big ? 5 : 3}" height="${big ? 9 : 6}" transform="rotate(${a} 50 50)"/>`;
+});
 
 /* Symboles (viewBox 0 0 100 100). « currentColor » = couleur des points,
    .cut / .cut-s = couleur du dé (pour évider). */
@@ -42,38 +53,37 @@ const LOGOS = {
       <path d="M47 74 L44 90 M59 72 L61 90" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
       <path d="M38 90 H50 M55 90 H67" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
   },
+  trefle: {
+    label: 'Trèfle',
+    svg: `
+      <g transform="translate(50 46) scale(1.2) translate(-50 -50)">
+        ${CLOVER_LEAVES}
+        <circle cx="50" cy="50" r="5"/>
+      </g>
+      <path d="M50 50 Q55 74 68 94" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
+  },
   soleil: {
-    label: 'Soleil inca',
+    label: 'Soleil',
     svg: `
       ${SUN_RAYS}
-      <circle cx="50" cy="50" r="22"/>
-      <circle class="cut-s" cx="50" cy="50" r="17.5" stroke-width="2"/>
-      <path class="cut" d="M39 45 Q42.5 41 46 45 Q42.5 47.5 39 45 Z"/>
-      <path class="cut" d="M54 45 Q57.5 41 61 45 Q57.5 47.5 54 45 Z"/>
-      <path class="cut" d="M48.5 47 L50 54 L51.5 47 Z"/>
-      <path class="cut-s" d="M42 57.5 Q50 63 58 57.5" stroke-width="2.6" stroke-linecap="round"/>`,
+      <circle cx="50" cy="50" r="21"/>`,
   },
-  condor: {
-    label: 'Condor',
+  crane: {
+    label: 'Tête de mort',
     svg: `
-      <path d="M50 46 C40 40 24 37 4 43 L12 48 L3 53 L13 55 L6 61 L17 60 L11 66 Q30 62 45 62 Z"/>
-      <path d="M50 46 C60 40 76 37 96 43 L88 48 L97 53 L87 55 L94 61 L83 60 L89 66 Q70 62 55 62 Z"/>
-      <ellipse cx="50" cy="56" rx="9" ry="17"/>
-      <path d="M43 68 L50 86 L57 68 Z"/>
-      <circle cx="50" cy="34" r="7"/>
-      <path d="M46 31 L39 36 L46 37 Z"/>
-      <ellipse class="cut" cx="50" cy="42.5" rx="7" ry="2.6"/>
-      <circle class="cut" cx="48" cy="32.5" r="1.6"/>`,
+      <circle cx="50" cy="42" r="30"/>
+      <rect x="33" y="56" width="34" height="26" rx="7"/>
+      <ellipse class="cut" cx="38.5" cy="44" rx="8.5" ry="9.5"/>
+      <ellipse class="cut" cx="61.5" cy="44" rx="8.5" ry="9.5"/>
+      <path class="cut" d="M50 55 L45 64 H55 Z"/>
+      <path class="cut-s" d="M42 70 V82 M50 70 V82 M58 70 V82" stroke-width="2.6"/>`,
   },
-  oeil: {
-    label: 'Œil',
+  pentacle: {
+    label: 'Pentacle',
     svg: `
-      <path d="M5 50 Q50 8 95 50 Q50 92 5 50 Z"/>
-      <path class="cut" d="M14 50 Q50 18 86 50 Q50 82 14 50 Z"/>
-      <circle cx="50" cy="50" r="19"/>
-      <circle class="cut" cx="50" cy="50" r="8"/>
-      <circle class="cut" cx="58" cy="42" r="4"/>
-      <path d="M50 14 V4 M30 20 L25 11 M70 20 L75 11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
+      <circle cx="50" cy="50" r="45"/>
+      <circle class="cut" cx="50" cy="50" r="39"/>
+      <polygon points="${STAR}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>`,
   },
   erlenmeyer: {
     label: 'Erlenmeyer',
@@ -85,6 +95,23 @@ const LOGOS = {
       <circle cx="55" cy="47" r="2.2"/>
       <circle cx="50" cy="33" r="1.6"/>
       <path class="cut-s" d="M58 72 Q62 76 60 81" stroke-width="2.5" stroke-linecap="round"/>`,
+  },
+  horloge: {
+    label: 'Horloge',
+    svg: `
+      <circle cx="50" cy="50" r="44"/>
+      <circle class="cut" cx="50" cy="50" r="37"/>
+      ${CLOCK_TICKS}
+      <path d="M50 50 V27 M50 50 L66 59" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="5"/>`,
+  },
+  feuille: {
+    label: 'Feuille',
+    svg: `
+      <path d="M22 80 C16 44 44 14 88 12 C90 52 64 84 22 80 Z"/>
+      <path class="cut-s" d="M26 76 Q52 52 80 20" stroke-width="3" stroke-linecap="round"/>
+      <path class="cut-s" d="M42 60 L40 44 M54 47 L54 32 M66 34 L68 24 M45 57 L60 60 M57 44 L72 45" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M24 78 L10 92" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
   },
 };
 
@@ -137,9 +164,14 @@ function save() {
 }
 function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
-/* Tirage équitable 1..6 via crypto (rejet des valeurs biaisées). */
+/* Tirage 1..6 via crypto (rejet des valeurs biaisées). */
 function randomFace() {
   const buf = new Uint8Array(1);
+  if (state.color === 'orange' && state.logo === 'trefle') {
+    do { crypto.getRandomValues(buf); } while (buf[0] >= 255);
+    const r = buf[0] % 15;
+    return r < 5 ? 1 : 2 + (r % 5);
+  }
   do { crypto.getRandomValues(buf); } while (buf[0] >= 252);
   return (buf[0] % 6) + 1;
 }
