@@ -18,6 +18,10 @@ const COLORS = {
   violet: { label: 'Violet', base: '#6f3591', light: '#9b62bd', dark: '#351548', pip: '#fbf6ec' },
   noir:   { label: 'Noir',   base: '#25221f', light: '#4d4843', dark: '#0a0908', pip: '#f2e6c8' },
   blanc:  { label: 'Blanc',  base: '#ece6d8', light: '#ffffff', dark: '#a69d8a', pip: '#1d1a16' },
+  rose:      { label: 'Rose',      base: '#d0457f', light: '#ef7aaa', dark: '#6e1338', pip: '#fbf6ec' },
+  turquoise: { label: 'Turquoise', base: '#138f92', light: '#3fc0c2', dark: '#05484a', pip: '#fbf6ec' },
+  marron:    { label: 'Marron',    base: '#7a4524', light: '#a8693f', dark: '#3a1d0b', pip: '#f4e6c8' },
+  gris:      { label: 'Gris',      base: '#7d838b', light: '#aab0b8', dark: '#3d4248', pip: '#fbf6ec' },
 };
 
 /* Éléments répétés des symboles, générés une fois. */
@@ -39,13 +43,69 @@ const CLOCK_TICKS = rotated(12, 30, (a) => {
   return `<rect x="${big ? 47.5 : 48.5}" y="18" width="${big ? 5 : 3}" height="${big ? 9 : 6}" transform="rotate(${a} 50 50)"/>`;
 });
 
-/* Tentacule : cercles de plus en plus fins le long d'une courbe, et ventouses. */
-const TENTACLE = `<circle cx="30.0" cy="98.0" r="13.0"/><circle cx="30.2" cy="96.9" r="12.8"/><circle cx="30.3" cy="95.5" r="12.6"/><circle cx="30.6" cy="93.9" r="12.4"/><circle cx="30.8" cy="92.0" r="12.3"/><circle cx="31.1" cy="90.0" r="12.1"/><circle cx="31.4" cy="87.9" r="12.0"/><circle cx="31.7" cy="85.8" r="11.8"/><circle cx="32.1" cy="83.8" r="11.7"/><circle cx="32.5" cy="81.8" r="11.6"/><circle cx="33.0" cy="80.0" r="11.5"/><circle cx="33.5" cy="78.3" r="11.3"/><circle cx="34.1" cy="76.6" r="11.2"/><circle cx="34.7" cy="74.9" r="11.1"/><circle cx="35.4" cy="73.3" r="11.0"/><circle cx="36.1" cy="71.6" r="10.9"/><circle cx="36.8" cy="70.0" r="10.8"/><circle cx="37.6" cy="68.4" r="10.6"/><circle cx="38.3" cy="66.9" r="10.5"/><circle cx="39.2" cy="65.4" r="10.4"/><circle cx="40.0" cy="64.0" r="10.3"/><circle cx="40.9" cy="62.6" r="10.2"/><circle cx="41.8" cy="61.3" r="10.1"/><circle cx="42.7" cy="60.1" r="10.0"/><circle cx="43.7" cy="58.9" r="9.9"/><circle cx="44.8" cy="57.7" r="9.8"/><circle cx="45.8" cy="56.5" r="9.7"/><circle cx="46.8" cy="55.4" r="9.6"/><circle cx="47.9" cy="54.3" r="9.5"/><circle cx="48.9" cy="53.1" r="9.4"/><circle cx="50.0" cy="52.0" r="9.3"/><circle cx="51.1" cy="50.9" r="9.2"/><circle cx="52.2" cy="49.8" r="9.1"/><circle cx="53.4" cy="48.7" r="9.0"/><circle cx="54.6" cy="47.6" r="8.9"/><circle cx="55.8" cy="46.5" r="8.8"/><circle cx="56.9" cy="45.4" r="8.7"/><circle cx="58.0" cy="44.3" r="8.6"/><circle cx="59.1" cy="43.2" r="8.5"/><circle cx="60.1" cy="42.1" r="8.4"/><circle cx="61.0" cy="41.0" r="8.3"/><circle cx="61.8" cy="39.8" r="8.2"/><circle cx="62.7" cy="38.6" r="8.1"/><circle cx="63.5" cy="37.4" r="8.0"/><circle cx="64.2" cy="36.2" r="8.0"/><circle cx="64.9" cy="35.0" r="7.9"/><circle cx="65.6" cy="33.8" r="7.8"/><circle cx="66.1" cy="32.6" r="7.7"/><circle cx="66.5" cy="31.4" r="7.6"/><circle cx="66.8" cy="30.2" r="7.5"/><circle cx="67.0" cy="29.0" r="7.4"/><circle cx="67.0" cy="27.8" r="7.3"/><circle cx="66.9" cy="26.6" r="7.2"/><circle cx="66.7" cy="25.4" r="7.1"/><circle cx="66.4" cy="24.1" r="7.1"/><circle cx="66.0" cy="22.9" r="7.0"/><circle cx="65.5" cy="21.8" r="6.9"/><circle cx="65.0" cy="20.7" r="6.8"/><circle cx="64.3" cy="19.7" r="6.7"/><circle cx="63.7" cy="18.8" r="6.6"/><circle cx="63.0" cy="18.0" r="6.5"/><circle cx="62.2" cy="17.3" r="6.4"/><circle cx="61.3" cy="16.7" r="6.4"/><circle cx="60.3" cy="16.2" r="6.3"/><circle cx="59.3" cy="15.8" r="6.2"/><circle cx="58.2" cy="15.4" r="6.1"/><circle cx="57.1" cy="15.2" r="6.0"/><circle cx="56.0" cy="15.0" r="5.9"/><circle cx="54.9" cy="14.9" r="5.9"/><circle cx="53.9" cy="14.9" r="5.8"/><circle cx="53.0" cy="15.0" r="5.7"/><circle cx="52.1" cy="15.2" r="5.6"/><circle cx="51.3" cy="15.6" r="5.5"/><circle cx="50.4" cy="16.1" r="5.4"/><circle cx="49.6" cy="16.7" r="5.4"/><circle cx="48.8" cy="17.3" r="5.3"/><circle cx="48.0" cy="18.0" r="5.2"/><circle cx="47.3" cy="18.8" r="5.1"/><circle cx="46.8" cy="19.5" r="5.0"/><circle cx="46.3" cy="20.3" r="4.9"/><circle cx="46.0" cy="21.0" r="4.9"/><circle cx="45.8" cy="21.8" r="4.8"/><circle cx="45.7" cy="22.6" r="4.7"/><circle cx="45.8" cy="23.5" r="4.6"/><circle cx="45.9" cy="24.4" r="4.5"/><circle cx="46.1" cy="25.3" r="4.5"/><circle cx="46.4" cy="26.2" r="4.4"/><circle cx="46.7" cy="27.1" r="4.3"/><circle cx="47.1" cy="27.8" r="4.2"/><circle cx="47.6" cy="28.5" r="4.1"/><circle cx="48.0" cy="29.0" r="4.1"/><circle cx="48.5" cy="29.4" r="4.0"/><circle cx="49.2" cy="29.7" r="3.9"/><circle cx="49.9" cy="30.0" r="3.8"/><circle cx="50.7" cy="30.2" r="3.7"/><circle cx="51.5" cy="30.3" r="3.7"/><circle cx="52.3" cy="30.4" r="3.6"/><circle cx="53.1" cy="30.4" r="3.5"/><circle cx="53.8" cy="30.3" r="3.4"/><circle cx="54.5" cy="30.2" r="3.3"/><circle cx="55.0" cy="30.0" r="3.3"/><circle cx="55.4" cy="29.7" r="3.2"/><circle cx="55.8" cy="29.3" r="3.1"/><circle cx="56.0" cy="28.8" r="3.0"/><circle cx="56.3" cy="28.2" r="3.0"/><circle cx="56.4" cy="27.6" r="2.9"/><circle cx="56.6" cy="26.9" r="2.8"/><circle cx="56.7" cy="26.3" r="2.7"/><circle cx="56.8" cy="25.8" r="2.7"/><circle cx="56.9" cy="25.3" r="2.6"/><circle cx="57.0" cy="25.0" r="2.5"/>
-      <circle class="cut" cx="25.0" cy="93.1" r="3.7"/><circle class="cut" cx="28.1" cy="78.5" r="3.4"/><circle class="cut" cx="33.3" cy="66.2" r="3.2"/><circle class="cut" cx="40.4" cy="56.0" r="3.0"/><circle class="cut" cx="48.2" cy="47.9" r="2.8"/><circle class="cut" cx="56.2" cy="40.7" r="2.6"/><circle class="cut" cx="61.8" cy="33.4" r="2.4"/><circle class="cut" cx="63.7" cy="27.2" r="2.2"/><circle class="cut" cx="61.5" cy="20.8" r="2.0"/><circle class="cut" cx="56.6" cy="17.8" r="1.8"/><circle class="cut" cx="51.8" cy="18.1" r="1.6"/><circle class="cut" cx="48.1" cy="21.5" r="1.5"/><circle class="cut" cx="48.5" cy="26.2" r="1.3"/><circle class="cut" cx="50.9" cy="28.5" r="1.1"/><circle class="cut" cx="54.3" cy="28.8" r="1.0"/>`;
-const TIRE_TREADS = rotated(18, 20, (a) =>
-  `<rect class="cut" x="48" y="4" width="4" height="7" transform="rotate(${a} 50 50)"/>`);
-const TIRE_SPOKES = rotated(5, 72, (a) =>
-  `<rect x="48" y="35" width="4" height="15" transform="rotate(${a} 50 50)"/>`);
+/* Outils de dessin : points d'une spirale (angle croissant = sens horaire)
+   et ré-échantillonnage régulier d'une ligne brisée. */
+function spiralPoints(cx, cy, a0, a1, r0, r1, n) {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const a = ((a0 + (a1 - a0) * t) * Math.PI) / 180;
+    const r = r0 + (r1 - r0) * t;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  });
+}
+function resample(pts, step) {
+  const out = [pts[0]];
+  let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    let d = step - carry;
+    while (d <= len) {
+      out.push([x0 + ((x1 - x0) * d) / len, y0 + ((y1 - y0) * d) / len]);
+      d += step;
+    }
+    carry = len - (d - step);
+  }
+  return out;
+}
+const f1 = (n) => n.toFixed(1);
+
+/* Tentacule enroulé : cercles de plus en plus fins le long d'une spirale,
+   ventouses tournées vers l'intérieur. */
+const TENTACLE = (() => {
+  const C = [56, 40];
+  const lead = [[24, 100], [25.5, 88], [27.5, 76], [29.8, 66]];
+  const pts = resample(lead.concat(spiralPoints(C[0], C[1], 150, 790, 30, 3.5, 160)), 1.1);
+  const n = pts.length - 1;
+  const rad = (i) => 2 + 10 * Math.pow(1 - i / n, 1.9);
+  let body = '';
+  let cuts = '';
+  pts.forEach(([x, y], i) => { body += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rad(i))}"/>`; });
+  for (let i = 4; i < n * 0.82; i += Math.max(4, Math.round(9 * (1 - i / n)))) {
+    const [x, y] = pts[i];
+    const dx = C[0] - x;
+    const dy = C[1] - y;
+    const l = Math.hypot(dx, dy) || 1;
+    const r = rad(i);
+    cuts += `<circle class="cut" cx="${f1(x + (dx / l) * r * 0.42)}" cy="${f1(y + (dy / l) * r * 0.42)}" r="${f1(r * 0.3)}"/>`;
+  }
+  return body + cuts;
+})();
+
+/* Serpent lové : corps en spirale, la tête dressée au bout. */
+const SNAKE_PATH = (() => {
+  const pts = spiralPoints(50, 64, 0, 540, 4, 29, 90);
+  return 'M' + pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join(' L') + ' C14 48 16 34 28 29';
+})();
+
+const NUCLEAR = rotated(3, 120, (a) => {
+  const p = (r, deg) => {
+    const t = ((deg + a) * Math.PI) / 180;
+    return `${f1(50 + r * Math.cos(t))} ${f1(50 + r * Math.sin(t))}`;
+  };
+  return `<path d="M${p(13, 60)} L${p(43, 60)} A43 43 0 0 1 ${p(43, 120)} L${p(13, 120)} A13 13 0 0 0 ${p(13, 60)} Z"/>`;
+});
 
 /* Symboles (viewBox 0 0 100 100). « currentColor » = couleur des points,
    .cut / .cut-s = couleur du dé (pour évider). */
@@ -90,11 +150,11 @@ const LOGOS = {
   erlenmeyer: {
     label: 'Erlenmeyer',
     svg: `
-      <path d="M37 6 H63 V14 H58 V38 L84 82 Q88 92 77 93 H23 Q12 92 16 82 L42 38 V14 H37 Z"/>
-      <path class="cut" d="M48 14 V40 L23 84 Q22 86 25 86 H75 Q78 86 77 84 L52 40 V14 Z"/>
-      <path d="M33 66 H67 L77 84 Q78 86 75 86 H25 Q22 86 23 84 Z"/>
+      <path d="M40 6 H60 Q64 6 64 10 Q64 14 60 14 H58 V36 Q58 39 60 42 L84 81 Q89 92 77 93 H23 Q11 92 16 81 L40 42 Q42 39 42 36 V14 H40 Q36 14 36 10 Q36 6 40 6 Z"/>
+      <path class="cut" d="M48 14 V39 Q48 42 46.5 44.5 L24 82 Q22 86 26.5 86 H73.5 Q78 86 76 82 L53.5 44.5 Q52 42 52 39 V14 Z"/>
+      <path d="M30 66 H70 L80 84 Q83 90 76 90 H24 Q17 90 20 84 Z"/>
       <circle cx="47" cy="56" r="3.2"/>
-      <circle cx="55" cy="47" r="2.2"/>
+      <circle cx="51.5" cy="48" r="2"/>
       <circle cx="50" cy="33" r="1.6"/>
       <path class="cut-s" d="M58 72 Q62 76 60 81" stroke-width="2.5" stroke-linecap="round"/>`,
   },
@@ -121,41 +181,38 @@ const LOGOS = {
   canne: {
     label: 'Canne à sucre',
     svg: `
-      <path d="M58 92 V36 A15 15 0 0 0 28 36 V42" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"/>
-      <path class="cut-s" d="M58 92 V36 A15 15 0 0 0 28 36 V42" stroke-width="14.5" stroke-dasharray="5 8"/>`,
+      <g transform="translate(51 53) rotate(24) scale(.84) translate(-42 -57)">
+        <path d="M56 94 V34 A14 14 0 0 0 28 34 V40" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
+        <path class="cut-s" d="M56 94 V34 A14 14 0 0 0 28 34 V40" stroke-width="13.5" stroke-dasharray="5 7.5"/>
+      </g>`,
   },
   serpent: {
     label: 'Serpent',
     svg: `
-      <path d="M14 86 C36 98 70 88 60 68 S24 52 40 36 S64 24 70 24" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
-      <path class="cut-s" d="M14 86 C36 98 70 88 60 68 S24 52 40 36 S64 24 70 24" stroke-width="3" stroke-dasharray="2.5 9" stroke-linecap="round"/>
-      <ellipse cx="76" cy="21" rx="12" ry="8" transform="rotate(-18 76 21)"/>
-      <circle class="cut" cx="79" cy="17" r="2.2"/>
-      <path d="M87 17 L95 13 M90.5 15.3 L96 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+      <path d="${SNAKE_PATH}" fill="none" stroke="currentColor" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="cut-s" d="${SNAKE_PATH}" stroke-width="2.6" stroke-dasharray="2.5 8" stroke-linecap="round"/>
+      <ellipse cx="35" cy="25" rx="11.5" ry="7.5" transform="rotate(-12 35 25)"/>
+      <circle class="cut" cx="38" cy="21.5" r="2.1"/>
+      <path d="M46 23 L54 20 M50 21.5 L55 25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
   },
-  pneu: {
-    label: 'Pneu',
+  nucleaire: {
+    label: 'Nucléaire',
     svg: `
-      <circle cx="50" cy="50" r="45"/>
-      ${TIRE_TREADS}
-      <circle class="cut" cx="50" cy="50" r="28"/>
-      <circle cx="50" cy="50" r="22"/>
-      <circle class="cut" cx="50" cy="50" r="16"/>
-      ${TIRE_SPOKES}
-      <circle cx="50" cy="50" r="6.5"/>`,
+      ${NUCLEAR}
+      <circle cx="50" cy="50" r="8.5"/>`,
   },
   couronne: {
     label: 'Couronne',
     svg: `
-      <path d="M12 76 L16 34 L33 54 L50 24 L67 54 L84 34 L88 76 Z"/>
-      <rect x="12" y="79" width="76" height="11" rx="2.5"/>
-      <circle cx="16" cy="29" r="5.5"/>
-      <circle cx="50" cy="19" r="6.5"/>
-      <circle cx="84" cy="29" r="5.5"/>
-      <circle class="cut" cx="31" cy="84.5" r="3"/>
-      <circle class="cut" cx="50" cy="84.5" r="3"/>
-      <circle class="cut" cx="69" cy="84.5" r="3"/>
-      <circle class="cut" cx="50" cy="62" r="5"/>`,
+      <path d="M22 73 L22.5 38 L36 61 L50 28 L64 61 L77.5 38 L78 73 Z"/>
+      <rect x="22" y="76.5" width="56" height="7" rx="2"/>
+      <circle cx="22.5" cy="34.5" r="3.8"/>
+      <circle cx="50" cy="24" r="4.5"/>
+      <circle cx="77.5" cy="34.5" r="3.8"/>
+      <circle class="cut" cx="35" cy="80" r="2"/>
+      <circle class="cut" cx="50" cy="80" r="2"/>
+      <circle class="cut" cx="65" cy="80" r="2"/>
+      <circle class="cut" cx="50" cy="62" r="3.5"/>`,
   },
 };
 
@@ -543,7 +600,8 @@ function renderSettings() {
     b.type = 'button';
     b.className = 'logo-choice';
     b.setAttribute('aria-pressed', key === state.logo);
-    b.innerHTML = `<div class="face"><svg class="logo" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${l.svg}</svg></div><span>${l.label}</span>`;
+    b.setAttribute('aria-label', l.label);
+    b.innerHTML = `<div class="face"><svg class="logo" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${l.svg}</svg></div>`;
     b.addEventListener('click', () => {
       state.logo = key;
       if (!canHold()) state.frozen = [];
