@@ -214,7 +214,7 @@ let layout = null;  // { size, cell, cols, rows, ox, oy }
 let undo = null;    // état d'avant le dernier lancer
 let spareUsed = false;
 let preds = [];      // valeur prévue pour chaque dé (0 : rien)
-const MAGNET = 0.2; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
+const MAGNET = 0.35; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
