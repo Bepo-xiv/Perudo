@@ -43,61 +43,7 @@ const CLOCK_TICKS = rotated(12, 30, (a) => {
   return `<rect x="${big ? 47.5 : 48.5}" y="18" width="${big ? 5 : 3}" height="${big ? 9 : 6}" transform="rotate(${a} 50 50)"/>`;
 });
 
-/* Outils de dessin : points d'une spirale (angle croissant = sens horaire)
-   et ré-échantillonnage régulier d'une ligne brisée. */
-function spiralPoints(cx, cy, a0, a1, r0, r1, n) {
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n;
-    const a = ((a0 + (a1 - a0) * t) * Math.PI) / 180;
-    const r = r0 + (r1 - r0) * t;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  });
-}
-function resample(pts, step) {
-  const out = [pts[0]];
-  let carry = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    let d = step - carry;
-    while (d <= len) {
-      out.push([x0 + ((x1 - x0) * d) / len, y0 + ((y1 - y0) * d) / len]);
-      d += step;
-    }
-    carry = len - (d - step);
-  }
-  return out;
-}
 const f1 = (n) => n.toFixed(1);
-
-/* Tentacule enroulé : cercles de plus en plus fins le long d'une spirale,
-   ventouses tournées vers l'intérieur. */
-const TENTACLE = (() => {
-  const C = [56, 40];
-  const lead = [[24, 100], [25.5, 88], [27.5, 76], [29.8, 66]];
-  const pts = resample(lead.concat(spiralPoints(C[0], C[1], 150, 790, 30, 3.5, 160)), 1.1);
-  const n = pts.length - 1;
-  const rad = (i) => 2 + 10 * Math.pow(1 - i / n, 1.9);
-  let body = '';
-  let cuts = '';
-  pts.forEach(([x, y], i) => { body += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rad(i))}"/>`; });
-  for (let i = 4; i < n * 0.82; i += Math.max(4, Math.round(9 * (1 - i / n)))) {
-    const [x, y] = pts[i];
-    const dx = C[0] - x;
-    const dy = C[1] - y;
-    const l = Math.hypot(dx, dy) || 1;
-    const r = rad(i);
-    cuts += `<circle class="cut" cx="${f1(x + (dx / l) * r * 0.42)}" cy="${f1(y + (dy / l) * r * 0.42)}" r="${f1(r * 0.3)}"/>`;
-  }
-  return body + cuts;
-})();
-
-/* Serpent lové : corps en spirale, la tête dressée au bout. */
-const SNAKE_PATH = (() => {
-  const pts = spiralPoints(50, 64, 0, 540, 4, 29, 90);
-  return 'M' + pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join(' L') + ' C14 48 16 34 28 29';
-})();
 
 const NUCLEAR = rotated(3, 120, (a) => {
   const p = (r, deg) => {
@@ -110,10 +56,16 @@ const NUCLEAR = rotated(3, 120, (a) => {
 /* Symboles (viewBox 0 0 100 100). « currentColor » = couleur des points,
    .cut / .cut-s = couleur du dé (pour évider). */
 const LOGOS = {
-  tentacule: {
-    label: 'Tentacule',
+  poisson: {
+    label: 'Poisson',
     svg: `
-      ${TENTACLE}`,
+      <path d="M8 50 C22 24 58 22 74 50 C58 78 22 76 8 50 Z"/>
+      <path d="M70 50 L94 30 L87 50 L94 70 Z"/>
+      <path d="M36 30 Q48 12 62 30 Z"/>
+      <path d="M42 70 Q50 82 58 70 Z"/>
+      <circle class="cut" cx="22" cy="46" r="4"/>
+      <path class="cut-s" d="M33 36 Q40 50 33 64" stroke-width="3" stroke-linecap="round"/>
+      <path class="cut-s" d="M46 40 Q51 45 46 50 M46 50 Q51 55 46 60 M56 40 Q61 45 56 50 M56 50 Q61 55 56 60" stroke-width="2.2" stroke-linecap="round"/>`,
   },
   trefle: {
     label: 'Trèfle',
@@ -178,22 +130,22 @@ const LOGOS = {
       <path class="cut-s" d="M18 72 H82" stroke-width="2.5"/>
       <path d="M6 91 Q14 86 22 91 T38 91 T54 91 T70 91 T86 91 T96 90" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>`,
   },
-  canne: {
-    label: 'Canne à sucre',
+  oeil: {
+    label: 'Œil',
     svg: `
-      <g transform="translate(51 53) rotate(24) scale(.84) translate(-42 -57)">
-        <path d="M56 94 V34 A14 14 0 0 0 28 34 V40" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
-        <path class="cut-s" d="M56 94 V34 A14 14 0 0 0 28 34 V40" stroke-width="13.5" stroke-dasharray="5 7.5"/>
-      </g>`,
+      <path d="M5 50 Q50 8 95 50 Q50 92 5 50 Z"/>
+      <path class="cut" d="M14 50 Q50 18 86 50 Q50 82 14 50 Z"/>
+      <circle cx="50" cy="50" r="19"/>
+      <circle class="cut" cx="50" cy="50" r="8"/>
+      <circle class="cut" cx="58" cy="42" r="4"/>
+      <path d="M50 14 V4 M30 20 L25 11 M70 20 L75 11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
   },
-  serpent: {
-    label: 'Serpent',
+  aimant: {
+    label: 'Aimant',
     svg: `
-      <path d="${SNAKE_PATH}" fill="none" stroke="currentColor" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="cut-s" d="${SNAKE_PATH}" stroke-width="2.6" stroke-dasharray="2.5 8" stroke-linecap="round"/>
-      <ellipse cx="35" cy="25" rx="11.5" ry="7.5" transform="rotate(-12 35 25)"/>
-      <circle class="cut" cx="38" cy="21.5" r="2.1"/>
-      <path d="M46 23 L54 20 M50 21.5 L55 25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+      <path d="M29 22 V54 A21 21 0 0 0 71 54 V22" fill="none" stroke="currentColor" stroke-width="17"/>
+      <path class="cut-s" d="M19 36 H39 M61 36 H81" stroke-width="3"/>
+      <path d="M29 4 V11 M17 8 L21 13 M41 8 L37 13 M71 4 V11 M59 8 L63 13 M83 8 L79 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
   },
   nucleaire: {
     label: 'Nucléaire',
@@ -241,24 +193,28 @@ const TILT = 'rotateX(-11deg) rotateY(9deg)';
 const defaults = {
   count: 5,
   values: [],
-  frozen: [],
+  next: [],
   color: 'rouge',
-  logo: 'tentacule',
+  logo: 'poisson',
   vibrate: true,
   shake: true,
 };
 
 const state = Object.assign({}, defaults, load());
+delete state.frozen;
 state.count = clamp(Number.isFinite(+state.count) ? state.count | 0 : defaults.count, MIN_DICE, MAX_DICE);
 if (!COLORS[state.color]) state.color = defaults.color;
 if (!LOGOS[state.logo]) state.logo = defaults.logo;
 if (!Array.isArray(state.values)) state.values = [];
-if (!Array.isArray(state.frozen)) state.frozen = [];
 while (state.values.length < MAX_DICE) state.values.push(randomFace());
+fillNext();
 
-const dice = []; // { el, cube, turnsX, turnsY, cell, anim }
+const dice = []; // { el, place, cube, turnsX, turnsY, cell, anim }
 let phase = 'idle'; // idle | shaking | landing
 let layout = null;  // { size, cell, cols, rows, ox, oy }
+let undo = null;    // état d'avant le dernier lancer
+let spareUsed = false;
+const MAGNET = 0.2; // chance qu'un dé reprenne la valeur d'un dé déjà tiré
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
@@ -269,7 +225,7 @@ function save() {
 }
 function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 function combo(color, logo) { return state.color === color && state.logo === logo; }
-function canHold() { return combo('violet', 'horloge'); }
+function seer() { return combo('violet', 'oeil'); }
 
 /* Tirage 1..6 via crypto (rejet des valeurs biaisées). */
 function randomFace() {
@@ -282,6 +238,31 @@ function randomFace() {
   do { crypto.getRandomValues(buf); } while (buf[0] >= 252);
   return (buf[0] % 6) + 1;
 }
+
+function fillNext() {
+  if (!Array.isArray(state.next)) state.next = [];
+  while (state.next.length < MAX_DICE) state.next.push(randomFace());
+}
+
+/* Valeurs d'un lancer de n dés. */
+function rollValues(n) {
+  if (seer()) {
+    const v = state.next.slice(0, n);
+    state.next = [];
+    fillNext();
+    return v;
+  }
+  const v = [];
+  for (let i = 0; i < n; i++) {
+    if (combo('gris', 'aimant') && i > 0 && Math.random() < MAGNET) {
+      v.push(v[Math.floor(Math.random() * i)]);
+    } else {
+      v.push(randomFace());
+    }
+  }
+  return v;
+}
+
 function rand(a, b) { return a + Math.random() * (b - a); }
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -317,6 +298,16 @@ function settle(d, v) {
   d.cube.classList.add('settled');
 }
 
+/* Affiche une valeur immédiatement, sans rotation. */
+function showNow(d, v) {
+  d.cube.classList.add('instant');
+  d.cube.style.transitionDelay = '0ms';
+  d.cube.style.transform = cubeTransform(d, v);
+  settle(d, v);
+  void d.cube.offsetWidth;
+  requestAnimationFrame(() => d.cube.classList.remove('instant'));
+}
+
 function buildDie(i) {
   const slot = document.createElement('div');
   slot.className = 'slot';
@@ -330,14 +321,13 @@ function buildDie(i) {
     </div>`;
   const d = {
     el: slot, place: slot.querySelector('.place'), cube: slot.querySelector('.cube'),
-    turnsX: 0, turnsY: 0, cell: -1, anim: null,
+    turnsX: 0, turnsY: 0, cell: -1, anim: null, lastTap: 0,
   };
   d.cube.style.transform = cubeTransform(d, state.values[i]);
   settle(d, state.values[i]);
-  slot.classList.toggle('held', isHeld(i));
   slot.setAttribute('role', 'img');
   slot.setAttribute('aria-label', labelFor(state.values[i]));
-  slot.addEventListener('click', () => toggleHold(i));
+  slot.addEventListener('click', () => onDieTap(i));
   return d;
 }
 
@@ -375,12 +365,10 @@ function placeDie(d, cell) {
   d.place.style.transform = `rotate(${rand(-35, 35).toFixed(1)}deg)`;
 }
 
-/* Répartit au hasard les dés (sauf ceux qu'on garde en place). */
-function scatter(indexes) {
-  const total = layout.cols * layout.rows;
-  const taken = new Set(dice.filter((_, i) => !indexes.includes(i)).map((d) => d.cell));
-  const free = shuffle([...Array(total).keys()].filter((c) => !taken.has(c)));
-  indexes.forEach((i, k) => placeDie(dice[i], free.length ? free[k % free.length] : k % total));
+/* Répartit tous les dés au hasard sur le tapis. */
+function scatter() {
+  const free = shuffle([...Array(layout.cols * layout.rows).keys()]);
+  dice.forEach((d, k) => placeDie(d, free[k % free.length]));
 }
 
 function renderTray() {
@@ -392,7 +380,7 @@ function renderTray() {
     dice.push(d);
     tray.appendChild(d.el);
   }
-  scatter(dice.map((_, i) => i));
+  scatter();
   requestAnimationFrame(() => dice.forEach((d) => d.cube.classList.remove('instant')));
   renderCount();
 }
@@ -403,7 +391,19 @@ function renderCount() {
   $('btn-minus').disabled = state.count <= MIN_DICE;
   $('btn-plus').disabled = state.count >= MAX_DICE;
   $('btn-roll').disabled = phase !== 'idle' || state.count === 0;
+  $('btn-undo').disabled = phase !== 'idle' || !undo;
   $('palifico').hidden = state.count !== 1;
+  renderOmen();
+}
+
+/* Petit filigrane dans le coin du tapis. */
+function renderOmen() {
+  const el = $('omen');
+  if (!seer() || state.count === 0) {
+    el.textContent = '';
+    return;
+  }
+  el.textContent = state.next.slice(0, state.count).map((v) => (v === 1 ? '✱' : v)).join(' ');
 }
 
 function applyColor() {
@@ -415,25 +415,20 @@ function applyColor() {
   s.setProperty('--die-pip', c.pip);
 }
 
-/* ---------------- Dés gardés ---------------- */
+/* ---------------- Toucher un dé ---------------- */
 
-function isHeld(i) {
-  return canHold() && state.frozen.includes(i);
-}
-
-function toggleHold(i) {
-  if (!canHold() || phase !== 'idle') return;
-  const k = state.frozen.indexOf(i);
-  if (k >= 0) state.frozen.splice(k, 1);
-  else state.frozen.push(i);
+/* Double toucher : nouvelle valeur pour ce dé, une fois entre deux lancers. */
+function onDieTap(i) {
+  const d = dice[i];
+  const now = Date.now();
+  const double = now - d.lastTap < 350;
+  d.lastTap = double ? 0 : now;
+  if (!double || !seer() || spareUsed || phase !== 'idle') return;
+  spareUsed = true;
+  state.values[i] = randomFace();
   save();
-  dice[i].el.classList.toggle('held', isHeld(i));
-  vibrate(12);
-}
-
-function clearHolds() {
-  state.frozen = [];
-  dice.forEach((d) => d.el.classList.remove('held'));
+  showNow(d, state.values[i]);
+  d.el.setAttribute('aria-label', labelFor(state.values[i]));
 }
 
 /* ---------------- Lancer ---------------- */
@@ -451,19 +446,23 @@ function cornerOffset(d) {
   return { x: window.innerWidth + 30 - r.left, y: window.innerHeight + 30 - r.top };
 }
 
-function rollingIndexes() {
-  return dice.map((_, i) => i).filter((i) => !isHeld(i));
+function snapshot() {
+  return {
+    values: state.values.slice(),
+    spareUsed,
+    dice: dice.map((d) => ({
+      cell: d.cell, left: d.el.style.left, top: d.el.style.top, rot: d.place.style.transform,
+    })),
+  };
 }
 
 function beginShake() {
   if (phase !== 'idle' || state.count === 0) return false;
-  const moving = rollingIndexes();
-  if (!moving.length) return false;
   phase = 'shaking';
-  $('btn-roll').disabled = true;
+  undo = snapshot();
+  renderCount();
   $('btn-roll').classList.add('shaking');
-  moving.forEach((i, k) => {
-    const d = dice[i];
+  dice.forEach((d, k) => {
     const o = cornerOffset(d);
     d.cube.classList.remove('settled');
     if (d.anim) d.anim.cancel();
@@ -484,15 +483,14 @@ function endShake() {
   clearInterval(vibrateTimer);
   $('btn-roll').classList.remove('shaking');
 
-  const moving = rollingIndexes();
-  moving.forEach((i) => { state.values[i] = randomFace(); });
+  rollValues(state.count).forEach((v, i) => { state.values[i] = v; });
+  spareUsed = false;
   save();
-  scatter(moving);
+  scatter();
 
   const lift = layout.size * .14;
-  moving.forEach((i, k) => {
-    const d = dice[i];
-    const delay = k * 60;
+  dice.forEach((d, i) => {
+    const delay = i * 60;
     if (d.anim) d.anim.cancel();
     const o = cornerOffset(d);
     d.anim = d.el.animate([
@@ -517,12 +515,33 @@ function endShake() {
   setTimeout(() => {
     phase = 'idle';
     renderCount();
-  }, 1050 + moving.length * 60);
+  }, 1050 + dice.length * 60);
 }
 
 function rollWithButton() {
   askMotionPermission();
   if (beginShake()) setTimeout(endShake, 600);
+}
+
+/* Annuler : remet les dés tels qu'ils étaient avant le dernier lancer. */
+function undoRoll() {
+  if (phase !== 'idle' || !undo || undo.dice.length !== dice.length) return;
+  state.values.splice(0, undo.values.length, ...undo.values);
+  spareUsed = undo.spareUsed;
+  dice.forEach((d, i) => {
+    const p = undo.dice[i];
+    if (d.anim) d.anim.cancel();
+    d.cell = p.cell;
+    d.el.style.left = p.left;
+    d.el.style.top = p.top;
+    d.place.style.transform = p.rot;
+    showNow(d, state.values[i]);
+    d.el.setAttribute('aria-label', labelFor(state.values[i]));
+  });
+  undo = null;
+  save();
+  renderCount();
+  vibrate(25);
 }
 
 /* ---------------- Détection de secousse ---------------- */
@@ -531,7 +550,10 @@ let motionSeen = false;  // le capteur a déjà envoyé des données
 let motionAsked = false;
 let last = null;
 let quietTimer = null;
-const SHAKE_THRESHOLD = 24;
+let jolts = [];          // instants des dernières secousses fortes
+const SHAKE_THRESHOLD = 30;
+const SHAKE_JOLTS = 3;   // secousses fortes nécessaires…
+const SHAKE_WINDOW = 700; // …dans ce délai (ms) pour lancer
 
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
@@ -541,7 +563,10 @@ function onMotion(e) {
   if (last) {
     const delta = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z);
     if (delta > SHAKE_THRESHOLD) {
-      if (phase === 'idle') beginShake();
+      const now = e.timeStamp || performance.now();
+      jolts = jolts.filter((t) => now - t < SHAKE_WINDOW);
+      jolts.push(now);
+      if (phase === 'idle' && jolts.length >= SHAKE_JOLTS) beginShake();
       if (phase === 'shaking') {
         clearTimeout(quietTimer);
         quietTimer = setTimeout(endShake, 420);
@@ -585,10 +610,10 @@ function renderSettings() {
     b.setAttribute('aria-pressed', key === state.color);
     b.addEventListener('click', () => {
       state.color = key;
-      if (!canHold()) clearHolds();
       save();
       applyColor();
       renderSettings();
+      renderOmen();
     });
     colorList.appendChild(b);
   }
@@ -604,9 +629,9 @@ function renderSettings() {
     b.innerHTML = `<div class="face"><svg class="logo" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${l.svg}</svg></div>`;
     b.addEventListener('click', () => {
       state.logo = key;
-      if (!canHold()) state.frozen = [];
       save();
       renderSettings();
+      undo = null;
       renderTray();
     });
     logoList.appendChild(b);
@@ -619,12 +644,13 @@ function renderSettings() {
 /* ---------------- Événements ---------------- */
 
 $('btn-roll').addEventListener('click', rollWithButton);
+$('btn-undo').addEventListener('click', undoRoll);
 
 function changeCount(delta) {
   const n = state.count + delta;
   if (phase !== 'idle' || n < MIN_DICE || n > MAX_DICE) return;
   state.count = n;
-  state.frozen = state.frozen.filter((i) => i < n);
+  undo = null;
   save();
   renderTray();
   vibrate(20);
@@ -657,7 +683,11 @@ $('opt-shake').addEventListener('change', (e) => {
 let resizeTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (phase === 'idle') renderTray(); }, 150);
+  resizeTimer = setTimeout(() => {
+    if (phase !== 'idle') return;
+    undo = null;
+    renderTray();
+  }, 150);
 });
 
 /* ---------------- Démarrage ---------------- */
