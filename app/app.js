@@ -557,8 +557,8 @@ function endShake() {
 }
 
 /* Fin d'un lancer : les dés sont posés. */
-function endRoll() {
-  if (critical()) {
+function endRoll(exploded = false) {
+  if (!exploded && critical()) {
     explode();
     return;
   }
@@ -577,10 +577,19 @@ function critical() {
     && state.values.slice(0, state.count).filter((v) => v === 1).length === 2;
 }
 
-function otherFace(v) {
-  let w;
-  do { w = randomFace(); } while (w === v);
-  return w;
+/* Valeurs après l'explosion : toujours exactement 2 symboles, sur d'autres
+   dés que les deux premiers, et une face différente pour chaque dé. À moins
+   de 4 dés, faute d'assez d'autres dés, un symbole peut rester en place. */
+function blastValues(old) {
+  const order = old.map((v, i) => ({ i, key: (v === 1 ? 1 : 0) + Math.random() }))
+    .sort((p, q) => p.key - q.key);
+  const lucky = order.slice(0, 2).map((o) => o.i);
+  return old.map((v, i) => {
+    if (lucky.includes(i)) return 1;
+    let w;
+    do { w = randomFace(); } while (w === 1 || w === v);
+    return w;
+  });
 }
 
 const smooth = (t) => { const c = clamp(t, 0, 1); return c * c * c * (c * (c * 6 - 15) + 10); };
@@ -629,7 +638,7 @@ function flightPath(from, to, angle, speed, half) {
 }
 
 /* Les deux dés au symbole se percutent, puis tout saute : chaque dé est
-   relancé et retombe sur une face différente. */
+   relancé et retombe sur une face différente. Une seule fois par lancer. */
 function explode() {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const group = dice.slice();
@@ -672,7 +681,7 @@ function detonate(group, start, origin, calm) {
     return;
   }
   const oldRot = group.map((d) => parseFloat(d.place.style.transform.slice(7)) || 0);
-  group.forEach((d, i) => { state.values[i] = otherFace(state.values[i]); });
+  blastValues(state.values.slice(0, group.length)).forEach((v, i) => { state.values[i] = v; });
   makePreds();
   save();
   scatter();
@@ -739,7 +748,7 @@ function detonate(group, start, origin, calm) {
       d.cube.style.transitionTimingFunction = '';
     });
     document.body.classList.remove('exploding');
-    endRoll();
+    endRoll(true);
   }, flight + 120);
 }
 
