@@ -553,10 +553,203 @@ function endShake() {
   });
 
   setTimeout(() => vibrate([18, 60, 14]), 600);
+  setTimeout(endRoll, 1050 + dice.length * 60);
+}
+
+/* Fin d'un lancer : les dés sont posés. */
+function endRoll() {
+  if (critical()) {
+    explode();
+    return;
+  }
+  phase = 'idle';
+  renderCount();
+}
+
+/* ---------------- Explosion ---------------- */
+
+const FUSE = 700;       // rapprochement des deux dés avant la détonation (ms)
+const FLIGHT = 2300;    // vol des dés après la détonation (ms)
+const BOUNCE = 0.86;    // vitesse conservée à chaque choc sur un bord
+
+function critical() {
+  return combo('jaune', 'nucleaire')
+    && state.values.slice(0, state.count).filter((v) => v === 1).length === 2;
+}
+
+function otherFace(v) {
+  let w;
+  do { w = randomFace(); } while (w === v);
+  return w;
+}
+
+const smooth = (t) => { const c = clamp(t, 0, 1); return c * c * c * (c * (c * 6 - 15) + 10); };
+
+/* Trajectoire d'un dé projeté : rebonds sur les bords de l'écran, puis
+   retour progressif vers sa place. Coordonnées du centre, dans la fenêtre. */
+function flightPath(from, to, angle, speed, half) {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const dt = FLIGHT / 1000 / 150;
+  let { x, y } = from;
+  let vx = Math.cos(angle) * speed;
+  let vy = Math.sin(angle) * speed;
+  const points = [];
+  const hits = [];
+  for (let i = 0; i <= 150; i++) {
+    const t = i / 150;
+    const back = smooth((t - .56) / .34);
+    points.push({ x: x + (to.x - x) * back, y: y + (to.y - y) * back, t });
+    x += vx * dt;
+    y += vy * dt;
+    const hit = (nx, ny) => {
+      if (back === 0) {
+        hits.push({
+          t: (i + 1) / 150 * FLIGHT, nx, ny,
+          x: nx ? (nx > 0 ? 0 : W) : x,
+          y: ny ? (ny > 0 ? 0 : H) : y,
+          power: clamp(Math.hypot(vx, vy) / speed, 0, 1),
+        });
+      }
+    };
+    if (x < half || x > W - half) {
+      hit(x < half ? 1 : -1, 0);
+      x = clamp(x, half, W - half);
+      vx *= -BOUNCE;
+      vy += rand(-.15, .15) * speed;
+    }
+    if (y < half || y > H - half) {
+      hit(0, y < half ? 1 : -1);
+      y = clamp(y, half, H - half);
+      vy *= -BOUNCE;
+      vx += rand(-.15, .15) * speed;
+    }
+  }
+  return { points, hits };
+}
+
+/* Les deux dés au symbole se percutent, puis tout saute : chaque dé est
+   relancé et retombe sur une face différente. */
+function explode() {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const group = dice.slice();
+  const rect = tray.getBoundingClientRect();
+  const size = layout.size;
+  const origin = { x: window.innerWidth / 2, y: rect.top + rect.height * .72 };
+  const centre = (d) => ({
+    x: rect.left + parseFloat(d.el.style.left) + size / 2,
+    y: rect.top + parseFloat(d.el.style.top) + size / 2,
+  });
+  const start = group.map(centre);
+
+  document.body.classList.add('exploding');
+  vibrate([20, 90, 25, 70, 30, 50, 40, 30, 60]);
+  const pair = group.map((d, i) => i).filter((i) => state.values[i] === 1)
+    .sort((a, b) => start[a].x - start[b].x);
+  if (!calm) {
+    pair.forEach((i, k) => {
+      const d = group[i];
+      const goal = { x: origin.x + (k ? .56 : -.56) * size, y: origin.y };
+      const dx = goal.x - start[i].x;
+      const dy = goal.y - start[i].y;
+      start[i] = goal;
+      d.el.classList.add('hot');
+      if (d.anim) d.anim.cancel();
+      d.anim = d.el.animate([
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: 'translate(0, 0) scale(1.12)', offset: .4, easing: 'cubic-bezier(.7,0,1,.6)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(1.12)` },
+      ], { duration: FUSE, fill: 'forwards' });
+    });
+  }
+  setTimeout(() => detonate(group, start, origin, calm), FUSE);
+}
+
+function detonate(group, start, origin, calm) {
+  if (dice[0] !== group[0]) { // dés redessinés entre-temps (réglages)
+    document.body.classList.remove('exploding');
+    endRoll();
+    return;
+  }
+  const oldRot = group.map((d) => parseFloat(d.place.style.transform.slice(7)) || 0);
+  group.forEach((d, i) => { state.values[i] = otherFace(state.values[i]); });
+  makePreds();
+  save();
+  scatter();
+
+  const rect = tray.getBoundingClientRect();
+  const size = layout.size;
+  const speed = 2.7 * Math.max(window.innerWidth, window.innerHeight);
+  const flight = calm ? 500 : FLIGHT;
+  const allHits = [];
+
+  group.forEach((d, i) => {
+    const v = state.values[i];
+    const to = {
+      x: rect.left + parseFloat(d.el.style.left) + size / 2,
+      y: rect.top + parseFloat(d.el.style.top) + size / 2,
+    };
+    d.el.classList.remove('hot');
+    d.cube.classList.remove('settled');
+    if (d.anim) d.anim.cancel();
+
+    let frames;
+    if (calm) {
+      frames = [{ x: start[i].x, y: start[i].y, t: 0 }, { x: to.x, y: to.y, t: 1 }];
+    } else {
+      const angle = Math.atan2(start[i].y - origin.y, start[i].x - origin.x) + rand(-.35, .35);
+      const path = flightPath(start[i], to, angle, speed * rand(.85, 1.15), size * .7);
+      frames = path.points;
+      allHits.push(...path.hits);
+    }
+    d.anim = d.el.animate(frames.map((p) => {
+      const lift = calm ? 0 : Math.min(smooth(p.t / .06), 1 - smooth((p.t - .7) / .24));
+      return {
+        transform: `translate(${(p.x - to.x).toFixed(1)}px, ${(p.y - to.y).toFixed(1)}px) scale(${(1 + .16 * lift).toFixed(3)})`,
+        offset: p.t,
+      };
+    }), { duration: flight });
+
+    const newRot = parseFloat(d.place.style.transform.slice(7)) || 0;
+    const spin = calm ? 0 : 360 * (Math.random() < .5 ? -2 : 2);
+    d.place.animate(
+      [{ transform: `rotate(${oldRot[i] + spin}deg)` }, { transform: `rotate(${newRot}deg)` }],
+      { duration: flight * .94, easing: 'cubic-bezier(.2,.6,.35,1)' });
+
+    if (!calm) {
+      d.turnsX += 6 + Math.floor(rand(0, 3));
+      d.turnsY += 5 + Math.floor(rand(0, 3));
+    }
+    d.cube.style.transitionDelay = '0ms';
+    d.cube.style.transitionDuration = `${flight * .96}ms`;
+    d.cube.style.transitionTimingFunction = 'cubic-bezier(.2,.6,.35,1)';
+    d.cube.style.transform = cubeTransform(d, v);
+    d.el.setAttribute('aria-label', labelFor(v));
+    setTimeout(() => settle(d, v), flight * .96);
+  });
+
+  if (!calm) {
+    Blast.play(origin.x, origin.y, allHits);
+    quake();
+    vibrate([260, 40, 90, 50, 70, 60, 60, 80, 45, 110, 30]);
+  }
   setTimeout(() => {
-    phase = 'idle';
-    renderCount();
-  }, 1050 + dice.length * 60);
+    group.forEach((d) => {
+      d.cube.style.transitionDuration = '';
+      d.cube.style.transitionTimingFunction = '';
+    });
+    document.body.classList.remove('exploding');
+    endRoll();
+  }, flight + 120);
+}
+
+/* Secousse de tout l'écran, qui s'amortit. */
+function quake() {
+  const n = 26;
+  document.body.animate(Array.from({ length: n + 1 }, (_, i) => {
+    const a = i === n ? 0 : 16 * (1 - i / n) ** 1.6;
+    return { transform: `translate(${rand(-a, a).toFixed(1)}px, ${rand(-a, a).toFixed(1)}px)` };
+  }), { duration: 1300 });
 }
 
 function rollWithButton() {
