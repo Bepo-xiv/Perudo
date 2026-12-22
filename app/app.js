@@ -208,9 +208,9 @@ if (!LOGOS[state.logo]) state.logo = defaults.logo;
 if (!Array.isArray(state.values)) state.values = [];
 while (state.values.length < MAX_DICE) state.values.push(randomFace());
 
-const dice = []; // { el, place, cube, turnsX, turnsY, cell, anim }
+const dice = []; // { el, place, cube, omen, turnsX, turnsY, anim, lastTap }
 let phase = 'idle'; // idle | shaking | landing
-let layout = null;  // { size, cell, cols, rows, ox, oy }
+let layout = null;  // { w, h, size }
 let undo = null;    // état d'avant le dernier lancer
 let spareUsed = false;
 let preds = [];      // valeur prévue pour chaque dé (0 : rien)
@@ -255,13 +255,6 @@ function rollValues(n) {
 }
 
 function rand(a, b) { return a + Math.random() * (b - a); }
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 /* ---------------- Rendu ---------------- */
 
@@ -314,7 +307,7 @@ function buildDie(i) {
   const d = {
     el: slot, place: slot.querySelector('.place'), cube: slot.querySelector('.cube'),
     omen: slot.querySelector('.omen'),
-    turnsX: 0, turnsY: 0, cell: -1, anim: null, lastTap: 0,
+    turnsX: 0, turnsY: 0, anim: null, lastTap: 0,
   };
   d.cube.style.transform = cubeTransform(d, state.values[i]);
   settle(d, state.values[i]);
@@ -328,40 +321,81 @@ function labelFor(v) {
   return v === 1 ? LOGOS[state.logo].label : String(v);
 }
 
-/* Grille invisible : chaque dé occupe une case différente, posé au hasard
-   dans sa case, ce qui évite les chevauchements. */
+/* Encombrement d'un dé posé : un carré tourné, un peu plus grand que le dé
+   et décalé vers le haut à gauche pour couvrir les faces latérales visibles. */
+const FOOT_HALF = 0.64;              // demi-côté, en tailles de dé
+const FOOT_SHIFT = [-0.08, -0.1];    // décalage du centre, en tailles de dé
+const MAX_TILT = 30;                 // rotation à plat maximale (degrés)
+
 function computeLayout() {
   const w = tray.clientWidth;
   const h = tray.clientHeight;
   const n = Math.max(state.count, 1);
-  let size = Math.min(92, w / 3.6, h / 3);
-  let cell, cols, rows;
-  for (;;) {
-    cell = size * 1.42;
-    cols = Math.max(1, Math.floor(w / cell));
-    rows = Math.max(1, Math.floor(h / cell));
-    if (cols * rows >= n * 1.6 || size <= 34) break;
-    size -= 2;
+  // Taille telle que les dés n'occupent qu'environ un tiers du tapis.
+  const fit = Math.sqrt((0.32 * w * h) / (n * (2 * FOOT_HALF) ** 2));
+  layout = { w, h, size: Math.max(30, Math.min(92, w / 3.6, h / 3, fit)) };
+  tray.style.setProperty('--die-size', `${layout.size.toFixed(1)}px`);
+}
+
+function footprint(x, y, deg, s) {
+  const t = (deg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const sn = Math.sin(t);
+  const [ox, oy] = FOOT_SHIFT;
+  return { x: x + s * (ox * c - oy * sn), y: y + s * (ox * sn + oy * c), t, r: FOOT_HALF * s };
+}
+
+/* Deux carrés tournés se touchent-ils ? (théorème des axes séparateurs) */
+function collide(a, b) {
+  for (const t of [a.t, a.t + Math.PI / 2, b.t, b.t + Math.PI / 2]) {
+    const ux = Math.cos(t);
+    const uy = Math.sin(t);
+    const reach = (f) => f.r * (Math.abs(Math.cos(f.t - t)) + Math.abs(Math.sin(f.t - t)));
+    if (Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy) >= reach(a) + reach(b)) return false;
   }
-  layout = { size, cell, cols, rows, ox: (w - cols * cell) / 2, oy: (h - rows * cell) / 2 };
-  tray.style.setProperty('--die-size', `${size.toFixed(1)}px`);
+  return true;
 }
 
-function placeDie(d, cell) {
-  const { size, cols, ox, oy } = layout;
-  const c = layout.cell;
-  d.cell = cell;
-  const x = ox + (cell % cols) * c + rand(0, c - size);
-  const y = oy + Math.floor(cell / cols) * c + rand(0, c - size);
-  d.el.style.left = `${x.toFixed(1)}px`;
-  d.el.style.top = `${y.toFixed(1)}px`;
-  d.place.style.transform = `rotate(${rand(-35, 35).toFixed(1)}deg)`;
+/* Cherche une place libre pour chaque dé, sans chevauchement. */
+function tryScatter(s) {
+  const { w, h } = layout;
+  const spots = [];
+  for (let i = 0; i < dice.length; i++) {
+    let spot = null;
+    for (let k = 0; k < 400 && !spot; k++) {
+      const x = rand(0, w);
+      const y = rand(0, h);
+      const deg = rand(-MAX_TILT, MAX_TILT);
+      const f = footprint(x, y, deg, s);
+      const out = Math.SQRT2 * f.r;
+      if (f.x < out || f.x > w - out || f.y < out || f.y > h - out) continue;
+      if (spots.some((o) => collide(o.f, f))) continue;
+      spot = { x, y, deg, f };
+    }
+    if (!spot) return null;
+    spots.push(spot);
+  }
+  return spots;
 }
 
-/* Répartit tous les dés au hasard sur le tapis. */
+/* Répartit tous les dés au hasard sur le tapis. En dernier recours, les dés
+   sont un peu réduits jusqu'à ce que tout le monde trouve sa place. */
 function scatter() {
-  const free = shuffle([...Array(layout.cols * layout.rows).keys()]);
-  dice.forEach((d, k) => placeDie(d, free[k % free.length]));
+  let spots = null;
+  for (let attempt = 0; !spots; attempt++) {
+    spots = tryScatter(layout.size);
+    if (!spots && attempt % 5 === 4) {
+      layout.size *= 0.94;
+      tray.style.setProperty('--die-size', `${layout.size.toFixed(1)}px`);
+    }
+  }
+  const s = layout.size;
+  dice.forEach((d, i) => {
+    const p = spots[i];
+    d.el.style.left = `${(p.x - s / 2).toFixed(1)}px`;
+    d.el.style.top = `${(p.y - s / 2).toFixed(1)}px`;
+    d.place.style.transform = `rotate(${p.deg.toFixed(1)}deg)`;
+  });
 }
 
 function renderTray() {
@@ -457,7 +491,7 @@ function snapshot() {
     spareUsed,
     preds: preds.slice(),
     dice: dice.map((d) => ({
-      cell: d.cell, left: d.el.style.left, top: d.el.style.top, rot: d.place.style.transform,
+      left: d.el.style.left, top: d.el.style.top, rot: d.place.style.transform,
     })),
   };
 }
@@ -539,7 +573,6 @@ function undoRoll() {
   dice.forEach((d, i) => {
     const p = undo.dice[i];
     if (d.anim) d.anim.cancel();
-    d.cell = p.cell;
     d.el.style.left = p.left;
     d.el.style.top = p.top;
     d.place.style.transform = p.rot;
