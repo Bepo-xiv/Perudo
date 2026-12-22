@@ -219,6 +219,42 @@ body {
 .logo .cut   { fill: var(--die-base); }
 .logo .cut-s { fill: none; stroke: var(--die-base); }
 
+/* ---------- Explosion ---------- */
+.blast {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.flash {
+  position: fixed;
+  inset: -40px;
+  z-index: 20;
+  background: radial-gradient(circle at 50% 60%, #fff 30%, #fff3c4 75%, #ffd97a);
+  pointer-events: none;
+}
+
+/* Les dés projetés passent devant le nuage et les boutons. */
+.exploding .tray { z-index: 6; pointer-events: none; }
+
+.slot.hot { z-index: 3; }
+.slot.hot .place::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214,255,90,.95), rgba(150,255,40,.45) 45%, transparent 70%);
+  transform: translateZ(calc(var(--die-size) * -.55));
+  animation: hot .7s ease-in both;
+}
+@keyframes hot {
+  from { opacity: 0; scale: .5; }
+  to   { opacity: 1; scale: 1.25; }
+}
+
 /* ---------- Commandes ---------- */
 .controls {
   display: flex;
