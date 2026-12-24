@@ -383,6 +383,24 @@ function centre(d) {
   };
 }
 
+/* Fait rouler un dé le long de son trajet jusqu'à la face v. */
+function tumble(d, v, frames, i, options) {
+  const angle = (flatAngle(d) * Math.PI) / 180;
+  const m = new DOMMatrix(cubeTransform(d, v));
+  const face = [m.m11, m.m12, m.m13, m.m21, m.m22, m.m23, m.m31, m.m32, m.m33];
+  const flat = Motion.rotation([0, 0, 1], angle);
+  const back = Motion.rotation([0, 0, 1], -angle);
+  d.cube.classList.add('instant');
+  d.cube.style.transitionDelay = '0ms';
+  d.cube.style.transform = cubeTransform(d, v);
+  void d.cube.offsetWidth;
+  d.cube.animate(Motion.orientations(frames, i, Motion.multiply(flat, face), layout.size).map((o) => {
+    const q = Motion.multiply(back, o).map((n) => n.toFixed(4));
+    return { transform: `matrix3d(${q[0]},${q[1]},${q[2]},0,${q[3]},${q[4]},${q[5]},0,${q[6]},${q[7]},${q[8]},0,0,0,0,1)` };
+  }), options);
+  requestAnimationFrame(() => d.cube.classList.remove('instant'));
+}
+
 const flatAngle = (d) => parseFloat(d.place.style.transform.slice(7)) || 0;
 
 /* Limites du tapis pour le centre d'un dé, dans la fenêtre. */
@@ -392,13 +410,13 @@ function trayBox() {
   return { left: r.left + m, right: r.right - m, top: r.top + m, bottom: r.bottom - m };
 }
 
-/* Joue un trajet calculé par Motion. height(t, i) : hauteur en tailles de dé. */
+/* Joue un trajet calculé par Motion. height(t, k) : hauteur en tailles de dé. */
 function play(d, i, frames, height, options) {
   const home = centre(d);
   const last = frames.length - 1;
   if (d.anim) d.anim.cancel();
   d.anim = d.el.animate(frames.map((f, k) => {
-    const h = height(k / last, i);
+    const h = height(k / last, k);
     // En 3D la hauteur grossit le dé ; sinon elle le décale vers le haut.
     const up = solid() ? 0 : h * .2 * layout.size;
     return {
@@ -493,8 +511,7 @@ function vibrate(pattern) {
   if (state.vibrate && navigator.vibrate) navigator.vibrate(pattern);
 }
 
-const LEAVE = 420;      // les dés filent vers le coin (ms)
-const ARRIVE = 1150;    // les dés roulent jusqu'à leur place (ms)
+const LEAVE = 480;      // les dés glissent vers le coin (ms)
 
 function snapshot() {
   return {
@@ -536,31 +553,24 @@ function endShake() {
   makePreds();
   save();
   const r = tray.getBoundingClientRect();
-  const spots = findSpots().map((p) => ({ x: p.x + r.left, y: p.y + r.top }));
-  const path = Motion.arrive(spots, layout.size, window.innerWidth, window.innerHeight, trayBox(), ARRIVE / 1000);
-  const rest = path[path.length - 1];
+  const eye = { x: r.left + layout.eye.x, y: r.top + layout.eye.y };
+  const { frames, landings, stops } = Motion.toTray(dice.length, layout.size,
+    window.innerWidth, window.innerHeight, trayBox(), eye, Dice3D.distance);
+  const rest = frames[frames.length - 1];
+  const duration = (frames.length - 1) * Motion.FRAME;
 
-  // Chute, puis deux rebonds de plus en plus bas.
-  const arc = (t, a, b, h) => (t > a && t < b ? h * 4 * (t - a) * (b - t) / (b - a) ** 2 : 0);
-  const height = (t, i) => {
-    const k = t - (i % 3) * .015;
-    return Math.max(k < .42 ? .4 * (1 - (Math.max(k, 0) / .42) ** 2) : 0, arc(k, .42, .7, .26), arc(k, .7, .88, .08));
-  };
   Dice3D.wake();
   dice.forEach((d, i) => {
     const v = state.values[i];
     put(d, { x: rest[i].x - r.left, y: rest[i].y - r.top });
-    play(d, i, path, height, { duration: ARRIVE });
-    d.turnsX += Math.random() < .5 ? 2 : 3;
-    d.turnsY += Math.random() < .5 ? 1 : 2;
-    d.cube.style.transitionDelay = `${(i % 4) * 30}ms`;
-    d.cube.style.transform = cubeTransform(d, v);
+    play(d, i, frames, (t, k) => frames[k][i].h, { duration });
+    tumble(d, v, frames, i, { duration });
     d.el.setAttribute('aria-label', labelFor(v));
-    setTimeout(() => settle(d, v), 960 + (i % 4) * 30);
+    setTimeout(() => settle(d, v), stops[i] * 1000);
   });
 
-  setTimeout(() => vibrate([18, 60, 14]), 600);
-  setTimeout(endRoll, ARRIVE + 80);
+  if (landings.length) setTimeout(() => vibrate([18, 60, 14]), Math.min(...landings));
+  setTimeout(endRoll, duration + 60);
 }
 
 /* Fin d'un lancer : les dés sont posés. */
