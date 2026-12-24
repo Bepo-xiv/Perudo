@@ -325,71 +325,28 @@ function labelFor(v) {
   return v === 1 ? LOGOS[state.logo].label : String(v);
 }
 
-/* Encombrement d'un dé en affichage simple : un carré tourné, un peu plus
-   grand que le dé et décalé pour couvrir les faces latérales visibles. */
-const FOOT_HALF = 0.64;              // demi-côté, en tailles de dé
-const FOOT_SHIFT = [-0.08, -0.1];    // décalage du centre, en tailles de dé
-const GAP = 0.05;                    // marge autour d'un dé en 3D
 const MAX_TILT = 30;                 // rotation à plat maximale (degrés)
+const MARGIN = 0.74;                 // du centre d'un dé au bord du tapis, en tailles de dé
 
 function computeLayout() {
   const w = tray.clientWidth;
   const h = tray.clientHeight;
   const n = Math.max(state.count, 1);
-  // Taille telle que les dés n'occupent qu'environ un tiers du tapis.
-  const fit = Math.sqrt((0.32 * w * h) / (n * (2 * FOOT_HALF) ** 2));
+  // Taille telle que les dés aient la place de rouler sans se toucher.
+  const fit = Math.sqrt((0.195 * w * h) / n);
   layout = { w, h, eye: { x: w * .5, y: h * .8 }, size: Math.max(30, Math.min(92, w / 3.6, h / 3, fit)) };
   tray.style.setProperty('--die-size', `${layout.size.toFixed(1)}px`);
 }
 
-/* Contour d'un dé posé, vu de l'œil du joueur : des points et les directions
-   de ses côtés. En 3D, c'est l'enveloppe du dessus et de la base du dé ;
-   la base, plus loin de l'œil, paraît plus petite et décalée. */
-function footprint(x, y, deg, s) {
-  const t = (deg * Math.PI) / 180;
-  const c = Math.cos(t);
-  const sn = Math.sin(t);
-  const square = (cx, cy, half) => [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-    .map(([a, b]) => ({ x: cx + half * (a * c - b * sn), y: cy + half * (a * sn + b * c) }));
-  const axes = [[c, sn], [-sn, c]];
-  if (!solid()) {
-    const [ox, oy] = FOOT_SHIFT;
-    return { axes, pts: square(x + s * (ox * c - oy * sn), y + s * (ox * sn + oy * c), FOOT_HALF * s) };
-  }
-  const { eye } = layout;
-  const k = Dice3D.distance / (Dice3D.distance + s);
-  const half = s * (.5 + GAP);
-  const bx = eye.x + (x - eye.x) * k;
-  const by = eye.y + (y - eye.y) * k;
-  const len = Math.hypot(bx - x, by - y) || 1;
-  axes.push([-(by - y) / len, (bx - x) / len]);
-  return { axes, pts: [...square(x, y, half), ...square(bx, by, half * k)] };
-}
-
-/* Deux contours convexes se touchent-ils ? (théorème des axes séparateurs) */
-function collide(a, b) {
-  for (const [ux, uy] of [...a.axes, ...b.axes]) {
-    const pa = a.pts.map((p) => p.x * ux + p.y * uy);
-    const pb = b.pts.map((p) => p.x * ux + p.y * uy);
-    if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false;
-  }
-  return true;
-}
-
-/* Cherche une place libre pour chaque dé, sans chevauchement. */
-function tryScatter(s) {
+/* Cherche une place libre pour chaque dé, à distance des autres. */
+function trySpots(s) {
   const { w, h } = layout;
   const spots = [];
-  for (let i = 0; i < dice.length; i++) {
+  for (let i = 0; i < state.count; i++) {
     let spot = null;
     for (let k = 0; k < 400 && !spot; k++) {
-      const x = rand(0, w);
-      const y = rand(0, h);
-      const deg = rand(-MAX_TILT, MAX_TILT);
-      const f = footprint(x, y, deg, s);
-      if (f.pts.some((q) => q.x < 0 || q.x > w || q.y < 0 || q.y > h)) continue;
-      if (spots.some((o) => collide(o.f, f))) continue;
-      spot = { x, y, deg, f };
+      const p = { x: rand(MARGIN * s, w - MARGIN * s), y: rand(MARGIN * s, h - MARGIN * s) };
+      if (spots.every((o) => Math.hypot(o.x - p.x, o.y - p.y) >= Motion.SPACING * s)) spot = p;
     }
     if (!spot) return null;
     spots.push(spot);
@@ -397,24 +354,58 @@ function tryScatter(s) {
   return spots;
 }
 
-/* Répartit tous les dés au hasard sur le tapis. En dernier recours, les dés
-   sont un peu réduits jusqu'à ce que tout le monde trouve sa place. */
-function scatter() {
-  let spots = null;
-  for (let attempt = 0; !spots; attempt++) {
-    spots = tryScatter(layout.size);
-    if (!spots && attempt % 5 === 4) {
-      layout.size *= 0.94;
+/* Places au hasard sur le tapis. En dernier recours, les dés sont un peu
+   réduits jusqu'à ce que tout le monde trouve sa place. */
+function findSpots() {
+  for (let attempt = 0; ; attempt++) {
+    const spots = trySpots(layout.size);
+    if (spots) return spots;
+    if (attempt % 8 === 7) {
+      layout.size *= 0.96;
       tray.style.setProperty('--die-size', `${layout.size.toFixed(1)}px`);
     }
   }
-  const s = layout.size;
-  dice.forEach((d, i) => {
-    const p = spots[i];
-    d.el.style.left = `${(p.x - s / 2).toFixed(1)}px`;
-    d.el.style.top = `${(p.y - s / 2).toFixed(1)}px`;
-    d.place.style.transform = `rotate(${p.deg.toFixed(1)}deg)`;
-  });
+}
+
+/* Pose un dé : centre dans le tapis, et rotation à plat au hasard. */
+function put(d, p) {
+  d.el.style.left = `${(p.x - layout.size / 2).toFixed(1)}px`;
+  d.el.style.top = `${(p.y - layout.size / 2).toFixed(1)}px`;
+  d.place.style.transform = `rotate(${rand(-MAX_TILT, MAX_TILT).toFixed(1)}deg)`;
+}
+
+/* Centre d'un dé posé, dans la fenêtre. */
+function centre(d) {
+  const r = tray.getBoundingClientRect();
+  return {
+    x: r.left + parseFloat(d.el.style.left) + layout.size / 2,
+    y: r.top + parseFloat(d.el.style.top) + layout.size / 2,
+  };
+}
+
+const flatAngle = (d) => parseFloat(d.place.style.transform.slice(7)) || 0;
+
+/* Limites du tapis pour le centre d'un dé, dans la fenêtre. */
+function trayBox() {
+  const r = tray.getBoundingClientRect();
+  const m = MARGIN * layout.size;
+  return { left: r.left + m, right: r.right - m, top: r.top + m, bottom: r.bottom - m };
+}
+
+/* Joue un trajet calculé par Motion. height(t, i) : hauteur en tailles de dé. */
+function play(d, i, frames, height, options) {
+  const home = centre(d);
+  const last = frames.length - 1;
+  if (d.anim) d.anim.cancel();
+  d.anim = d.el.animate(frames.map((f, k) => {
+    const h = height(k / last, i);
+    // En 3D la hauteur grossit le dé ; sinon elle le décale vers le haut.
+    const up = solid() ? 0 : h * .2 * layout.size;
+    return {
+      transform: `translate(${(f[i].x - home.x).toFixed(1)}px, ${(f[i].y - home.y - up).toFixed(1)}px) scale(${(1 + h / Dice3D.hop).toFixed(3)})`,
+      offset: k / last,
+    };
+  }), options);
 }
 
 function renderTray() {
@@ -427,7 +418,8 @@ function renderTray() {
     dice.push(d);
     tray.appendChild(d.el);
   }
-  scatter();
+  const spots = findSpots();
+  dice.forEach((d, i) => put(d, spots[i]));
   if (!spareUsed) makePreds();
   Dice3D.wake();
   requestAnimationFrame(() => dice.forEach((d) => d.cube.classList.remove('instant')));
@@ -501,12 +493,8 @@ function vibrate(pattern) {
   if (state.vibrate && navigator.vibrate) navigator.vibrate(pattern);
 }
 
-/* Point de départ du lancer : coin en bas à droite de l'écran,
-   exprimé par rapport au coin haut gauche de chaque dé. */
-function cornerOffset(d) {
-  const r = d.el.getBoundingClientRect();
-  return { x: window.innerWidth + 30 - r.left, y: window.innerHeight + 30 - r.top };
-}
+const LEAVE = 420;      // les dés filent vers le coin (ms)
+const ARRIVE = 1150;    // les dés roulent jusqu'à leur place (ms)
 
 function snapshot() {
   return {
@@ -526,14 +514,10 @@ function beginShake() {
   renderCount();
   $('btn-roll').classList.add('shaking');
   Dice3D.wake();
-  dice.forEach((d, k) => {
-    const o = cornerOffset(d);
+  const away = Motion.leave(dice.map(centre), layout.size, window.innerWidth, window.innerHeight, LEAVE / 1000);
+  dice.forEach((d, i) => {
     d.cube.classList.remove('settled');
-    if (d.anim) d.anim.cancel();
-    d.anim = d.el.animate(
-      [{ transform: 'translate(0, 0)', opacity: 1 },
-       { transform: `translate(${o.x}px, ${o.y}px) scale(.5)`, opacity: 0 }],
-      { duration: 320, delay: k * 25, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+    play(d, i, away, () => 0, { duration: LEAVE, fill: 'forwards' });
   });
   vibrate(35);
   clearInterval(vibrateTimer);
@@ -551,36 +535,32 @@ function endShake() {
   spareUsed = false;
   makePreds();
   save();
-  scatter();
+  const r = tray.getBoundingClientRect();
+  const spots = findSpots().map((p) => ({ x: p.x + r.left, y: p.y + r.top }));
+  const path = Motion.arrive(spots, layout.size, window.innerWidth, window.innerHeight, trayBox(), ARRIVE / 1000);
+  const rest = path[path.length - 1];
 
-  // Rebond de h tailles de dé : en hauteur en 3D, vers le haut de l'écran sinon.
-  const hop = (h) => (solid() ? `translate(0, 0) scale(${1 + h / Dice3D.hop})`
-    : `translate(0, ${-h * .28 * layout.size}px) scale(1)`);
+  // Chute, puis deux rebonds de plus en plus bas.
+  const arc = (t, a, b, h) => (t > a && t < b ? h * 4 * (t - a) * (b - t) / (b - a) ** 2 : 0);
+  const height = (t, i) => {
+    const k = t - (i % 3) * .015;
+    return Math.max(k < .42 ? .4 * (1 - (Math.max(k, 0) / .42) ** 2) : 0, arc(k, .42, .7, .26), arc(k, .7, .88, .08));
+  };
   Dice3D.wake();
   dice.forEach((d, i) => {
-    const delay = i * 60;
-    if (d.anim) d.anim.cancel();
-    const o = cornerOffset(d);
-    d.anim = d.el.animate([
-      { transform: `translate(${o.x}px, ${o.y}px) scale(.6)`, opacity: 0, offset: 0 },
-      { opacity: 1, offset: .12 },
-      { transform: 'translate(0, 0) scale(1)', offset: .6, easing: 'ease-out' },
-      { transform: hop(.5), offset: .72, easing: 'ease-in' },
-      { transform: 'translate(0, 0) scale(1)', offset: .84, easing: 'ease-out' },
-      { transform: hop(.16), offset: .92, easing: 'ease-in' },
-      { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 1 },
-    ], { duration: 1000, delay, easing: 'cubic-bezier(.2,.7,.35,1)', fill: 'backwards' });
+    const v = state.values[i];
+    put(d, { x: rest[i].x - r.left, y: rest[i].y - r.top });
+    play(d, i, path, height, { duration: ARRIVE });
     d.turnsX += Math.random() < .5 ? 2 : 3;
     d.turnsY += Math.random() < .5 ? 1 : 2;
-    d.cube.style.transitionDelay = `${delay}ms`;
-    d.cube.style.transform = cubeTransform(d, state.values[i]);
-    d.el.setAttribute('aria-label', labelFor(state.values[i]));
-    const v = state.values[i];
-    setTimeout(() => settle(d, v), 860 + delay);
+    d.cube.style.transitionDelay = `${(i % 4) * 30}ms`;
+    d.cube.style.transform = cubeTransform(d, v);
+    d.el.setAttribute('aria-label', labelFor(v));
+    setTimeout(() => settle(d, v), 960 + (i % 4) * 30);
   });
 
   setTimeout(() => vibrate([18, 60, 14]), 600);
-  setTimeout(endRoll, 1050 + dice.length * 60);
+  setTimeout(endRoll, ARRIVE + 80);
 }
 
 /* Fin d'un lancer : les dés sont posés. */
@@ -595,9 +575,8 @@ function endRoll(exploded = false) {
 
 /* ---------------- Explosion ---------------- */
 
-const FUSE = 700;       // rapprochement des deux dés avant la détonation (ms)
+const FUSE = 850;       // rapprochement des deux dés avant la détonation (ms)
 const FLIGHT = 2300;    // vol des dés après la détonation (ms)
-const BOUNCE = 0.86;    // vitesse conservée à chaque choc sur un bord
 
 function primed() {
   return combo('jaune', 'nucleaire');
@@ -623,140 +602,76 @@ function blastValues(old) {
   });
 }
 
-const smooth = (t) => { const c = clamp(t, 0, 1); return c * c * c * (c * (c * 6 - 15) + 10); };
-
-/* Trajectoire d'un dé projeté : rebonds sur les bords de l'écran, puis
-   retour progressif vers sa place. Coordonnées du centre, dans la fenêtre. */
-function flightPath(from, to, angle, speed, half) {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  const dt = FLIGHT / 1000 / 150;
-  let { x, y } = from;
-  let vx = Math.cos(angle) * speed;
-  let vy = Math.sin(angle) * speed;
-  const points = [];
-  const hits = [];
-  for (let i = 0; i <= 150; i++) {
-    const t = i / 150;
-    const back = smooth((t - .56) / .34);
-    points.push({ x: x + (to.x - x) * back, y: y + (to.y - y) * back, t });
-    x += vx * dt;
-    y += vy * dt;
-    const hit = (nx, ny) => {
-      if (back === 0) {
-        hits.push({
-          t: (i + 1) / 150 * FLIGHT, nx, ny,
-          x: nx ? (nx > 0 ? 0 : W) : x,
-          y: ny ? (ny > 0 ? 0 : H) : y,
-          power: clamp(Math.hypot(vx, vy) / speed, 0, 1),
-        });
-      }
-    };
-    if (x < half || x > W - half) {
-      hit(x < half ? 1 : -1, 0);
-      x = clamp(x, half, W - half);
-      vx *= -BOUNCE;
-      vy += rand(-.15, .15) * speed;
-    }
-    if (y < half || y > H - half) {
-      hit(0, y < half ? 1 : -1);
-      y = clamp(y, half, H - half);
-      vy *= -BOUNCE;
-      vx += rand(-.15, .15) * speed;
-    }
-  }
-  return { points, hits };
-}
+const calmMode = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Les deux dés au symbole se percutent, puis tout saute : chaque dé est
    relancé et retombe sur une face différente. Une seule fois par lancer. */
 function explode() {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const group = dice.slice();
-  const rect = tray.getBoundingClientRect();
+  const pair = group.map((d, i) => i).filter((i) => state.values[i] === 1);
+  const from = group.map(centre);
+  pair.sort((a, b) => from[a].x - from[b].x);
+
+  // Point de rencontre : entre les deux dés, pas trop près des bords.
+  const box = trayBox();
   const size = layout.size;
-  const origin = { x: window.innerWidth / 2, y: rect.top + rect.height * .72 };
-  const centre = (d) => ({
-    x: rect.left + parseFloat(d.el.style.left) + size / 2,
-    y: rect.top + parseFloat(d.el.style.top) + size / 2,
-  });
-  const start = group.map(centre);
+  const mid = (axis, lo, hi) => clamp((from[pair[0]][axis] + from[pair[1]][axis]) / 2,
+    lo + (hi - lo) * .3, hi - (hi - lo) * .3);
+  const at = { x: mid('x', box.left, box.right), y: mid('y', box.top, box.bottom) };
 
   document.body.classList.add('exploding');
   vibrate([20, 90, 25, 70, 30, 50, 40, 30, 60]);
-  const pair = group.map((d, i) => i).filter((i) => state.values[i] === 1)
-    .sort((a, b) => start[a].x - start[b].x);
-  if (!calm) {
-    pair.forEach((i, k) => {
-      const d = group[i];
-      const goal = { x: origin.x + (k ? .56 : -.56) * size, y: origin.y };
-      const dx = goal.x - start[i].x;
-      const dy = goal.y - start[i].y;
-      start[i] = goal;
-      d.el.classList.add('hot');
-      if (d.anim) d.anim.cancel();
-      d.anim = d.el.animate([
-        { transform: 'translate(0, 0) scale(1)' },
-        { transform: 'translate(0, 0) scale(1.12)', offset: .4, easing: 'cubic-bezier(.7,0,1,.6)' },
-        { transform: `translate(${dx}px, ${dy}px) scale(1.12)` },
-      ], { duration: FUSE, fill: 'forwards' });
+  pair.forEach((i) => group[i].el.classList.add('hot'));
+  let start = from;
+  const angles = group.map(flatAngle);
+  if (!calmMode()) {
+    const path = Motion.clash(from, pair, at, size, window.innerWidth, window.innerHeight, FUSE / 1000);
+    start = path[path.length - 1];
+    group.forEach((d, i) => {
+      const hot = pair.includes(i);
+      play(d, i, path, (t) => (hot ? .25 * Motion.smooth(t / .3) : 0), { duration: FUSE, fill: 'forwards' });
+      if (!hot) return;
+      // Les deux dés se redressent pour se heurter face contre face.
+      d.place.animate([{ transform: `rotate(${angles[i]}deg)` }, { transform: `rotate(${angles[i]}deg)`, offset: .1 },
+        { transform: 'rotate(0deg)', offset: .6 }, { transform: 'rotate(0deg)' }], { duration: FUSE, fill: 'forwards' });
+      angles[i] = 0;
     });
   }
-  setTimeout(() => detonate(group, start, origin, calm), FUSE);
+  setTimeout(() => detonate(group, start, angles, at), FUSE);
 }
 
-function detonate(group, start, origin, calm) {
+function detonate(group, start, angles, at) {
   if (dice[0] !== group[0]) { // dés redessinés entre-temps (réglages)
     document.body.classList.remove('exploding');
     endRoll();
     return;
   }
-  const oldRot = group.map((d) => parseFloat(d.place.style.transform.slice(7)) || 0);
+  const calm = calmMode();
+  const flight = calm ? 500 : FLIGHT;
   blastValues(state.values.slice(0, group.length)).forEach((v, i) => { state.values[i] = v; });
   makePreds();
   save();
-  scatter();
 
-  const rect = tray.getBoundingClientRect();
-  const size = layout.size;
-  const speed = 2.7 * Math.max(window.innerWidth, window.innerHeight);
-  const flight = calm ? 500 : FLIGHT;
-  const allHits = [];
+  const r = tray.getBoundingClientRect();
+  let path = null;
+  let hits = [];
+  if (!calm) {
+    const spots = findSpots().map((p) => ({ x: p.x + r.left, y: p.y + r.top }));
+    ({ frames: path, hits } = Motion.blast(start, at, spots, layout.size, window.innerWidth, window.innerHeight, trayBox(), flight / 1000));
+  }
 
   group.forEach((d, i) => {
     const v = state.values[i];
-    const to = {
-      x: rect.left + parseFloat(d.el.style.left) + size / 2,
-      y: rect.top + parseFloat(d.el.style.top) + size / 2,
-    };
     d.el.classList.remove('hot');
     d.cube.classList.remove('settled');
-    if (d.anim) d.anim.cancel();
-
-    let frames;
-    if (calm) {
-      frames = [{ x: start[i].x, y: start[i].y, t: 0 }, { x: to.x, y: to.y, t: 1 }];
-    } else {
-      const angle = Math.atan2(start[i].y - origin.y, start[i].x - origin.x) + rand(-.35, .35);
-      const path = flightPath(start[i], to, angle, speed * rand(.85, 1.15), size * .7);
-      frames = path.points;
-      allHits.push(...path.hits);
-    }
-    d.anim = d.el.animate(frames.map((p) => {
-      const lift = calm ? 0 : Math.min(smooth(p.t / .06), 1 - smooth((p.t - .7) / .24));
-      return {
-        transform: `translate(${(p.x - to.x).toFixed(1)}px, ${(p.y - to.y).toFixed(1)}px) scale(${(1 + .16 * lift).toFixed(3)})`,
-        offset: p.t,
-      };
-    }), { duration: flight });
-
-    const newRot = parseFloat(d.place.style.transform.slice(7)) || 0;
-    const spin = calm ? 0 : 360 * (Math.random() < .5 ? -2 : 2);
-    d.place.animate(
-      [{ transform: `rotate(${oldRot[i] + spin}deg)` }, { transform: `rotate(${newRot}deg)` }],
-      { duration: flight * .94, easing: 'cubic-bezier(.2,.6,.35,1)' });
-
-    if (!calm) {
+    if (path) {
+      const rest = path[path.length - 1][i];
+      put(d, { x: rest.x - r.left, y: rest.y - r.top });
+      // Même hauteur pour tous : en perspective, les écarts sont conservés.
+      play(d, i, path, (t) => .9 * Math.min(Motion.smooth(t / .06), 1 - Motion.smooth((t - .62) / .26)), { duration: flight });
+      d.place.getAnimations().forEach((a) => a.cancel());
+      d.place.animate([{ transform: `rotate(${angles[i] + (Math.random() < .5 ? -720 : 720)}deg)` },
+        { transform: `rotate(${flatAngle(d)}deg)` }], { duration: flight * .94, easing: 'cubic-bezier(.2,.6,.35,1)' });
       d.turnsX += 6 + Math.floor(rand(0, 3));
       d.turnsY += 5 + Math.floor(rand(0, 3));
     }
@@ -769,8 +684,8 @@ function detonate(group, start, origin, calm) {
   });
 
   if (!calm) {
-    Blast.play(origin.x, origin.y, allHits);
-    Dice3D.flash(origin.x, origin.y);
+    Blast.play(at.x, at.y, hits);
+    Dice3D.flash(at.x, at.y);
     quake();
     vibrate([260, 40, 90, 50, 70, 60, 60, 80, 45, 110, 30]);
   }

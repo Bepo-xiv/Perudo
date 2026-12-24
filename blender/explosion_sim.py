@@ -1,4 +1,5 @@
-"""Simulation de l'explosion : boule de feu, colonne et chapeau du champignon.
+"""Simulation de l'explosion, pensée pour être vue de dessus : boule de feu,
+chapeau qui s'enroule et souffle de poussière au ras du sol.
 
     python explosion_sim.py <dossier> [résolution, 128 par défaut]
 
@@ -14,7 +15,7 @@ import numba as nb
 import numpy as np
 from scipy import fft
 
-FRAMES = 60      # images écrites
+FRAMES = 52      # images écrites
 STEPS = 3        # pas de calcul par image
 
 
@@ -125,8 +126,8 @@ def noise(shape, scale, rng):
 
 def run(folder, n):
     os.makedirs(os.path.join(folder, 'npz'), exist_ok=True)
-    m = n * 5 // 4                            # côté de la boîte, hauteur 1,75 n
-    nz = n * 7 // 4
+    m = n * 13 // 8                           # côté de la boîte, hauteur 1,25 n
+    nz = n * 5 // 4
     shape = (m, m, nz)
     s = n / 128                               # toutes les longueurs suivent la grille
     rng = np.random.default_rng(7)
@@ -138,30 +139,33 @@ def run(folder, n):
     rough = noise(shape, 7 * s, rng)
     fine = noise(shape, 3 * s, rng)
 
-    ball = np.sqrt(r ** 2 + ((z - 15) / .95) ** 2) + 2.2 * rough
+    ball = np.sqrt(r ** 2 + ((z - 15) / .95) ** 2) + 3.4 * rough
     ball = np.clip((13.5 - ball) / 3, 0, 1)
     smoke = ball * np.clip(1 + .25 * fine, .3, 2)
     heat = ball * np.clip(1 + .22 * rough, .4, 1.6)
     solver = Pressure(shape)
     dt = 1.0
+    gusts = [noise(shape, 16 * s, rng) for _ in range(3)]     # remous qui cassent la symétrie
 
     for step in range(FRAMES * STEPS):
         t = step / STEPS                      # temps en images
         # Expansion brutale au départ, puis poussée de la chaleur.
-        source = np.minimum(heat, 1) * (.66 * np.exp(-t / 1.6)) if t < 9 else np.zeros(shape, 'f4')
+        source = np.minimum(heat, 1) * (.80 * np.exp(-t / 1.6)) if t < 9 else np.zeros(shape, 'f4')
         if t < 46:                            # la colonne reste alimentée
             k = np.clip((9 + 1.6 * rough - r) / 3, 0, 1) * np.clip((16 - z) / 6, 0, 1)
             k *= min(1, t / 3) * min(1, (46 - t) / 14)
             smoke = np.maximum(smoke, k * .9)
             heat = np.maximum(heat, k * .5)
-        if t < 16:                            # anneau de poussière au sol
-            front = 20 + 2.2 * t
-            k = np.exp(-((r - front) / 4) ** 2) * np.clip((8 + 5 * rough - z) / 3, 0, 1) * (1 - t / 16)
-            smoke = np.maximum(smoke, k * .8)
-            heat = np.maximum(heat, k * .16)
-            add_centred(u, v, w, .10 * s * k * x / (r + 1), .10 * s * k * y / (r + 1), 0 * k)
+        if t < 20:                            # souffle : anneau de poussière au sol
+            front = 22 + 3.1 * t
+            k = np.exp(-((r - front) / 5) ** 2) * np.clip((7 + 5 * rough - z) / 3, 0, 1) * (1 - t / 20)
+            smoke = np.maximum(smoke, k)
+            heat = np.maximum(heat, k * .20)
+            add_centred(u, v, w, .16 * s * k * x / (r + 1), .16 * s * k * y / (r + 1), 0 * k)
 
-        lift = .16 * s * heat + .006 * s * np.minimum(smoke, 1)
+        gust = .05 * s * np.clip(heat, 0, 1) * np.exp(-t / 14)
+        add_centred(u, v, w, *(gust * g for g in gusts))
+        lift = .072 * s * heat + .006 * s * np.minimum(smoke, 1)
         zero = np.zeros(shape, 'f4')
         add_centred(u, v, w, zero, zero, lift)
         confinement(u, v, w, .16)
@@ -172,7 +176,7 @@ def run(folder, n):
         u, v, w = (advect(u, vel, dt, (0, .5, .5)), advect(v, vel, dt, (.5, 0, .5)), advect(w, vel, dt, (.5, .5, 0)))
         u *= .997; v *= .997; w *= .997
         # Refroidissement : rayonnement (rapide quand c'est chaud) puis mélange.
-        heat = np.maximum(0, heat - .010 * heat ** 3 - .0028 * heat - .0004)
+        heat = np.maximum(0, heat - .008 * heat ** 3 - .0019 * heat - .0003)
         smoke *= .9985
 
         if step % STEPS == STEPS - 1:

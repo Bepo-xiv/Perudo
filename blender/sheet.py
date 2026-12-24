@@ -7,15 +7,15 @@ import numpy as np
 from PIL import Image
 
 COLS = 10
-FRAMES = 50      # ensuite, le nuage atteint le haut du cadre
+FRAMES = 50
 
 files = sorted(glob.glob(os.path.join(sys.argv[1], 'frames', '*.png')))[:FRAMES]
 w, h = Image.open(files[0]).size
 sheet = Image.new('RGBA', (w * COLS, h * -(-len(files) // COLS)))
-# Bords estompés : la coupe du nuage au ras du sol ne se voit pas.
+# Bords estompés, au cas où la fumée atteint le cadre.
 y, x = np.mgrid[0:h, 0:w]
 ramp = lambda d, n: np.clip(d / n, 0, 1) ** 2 * (3 - 2 * np.clip(d / n, 0, 1))
-mask = ramp(h - 1 - y, h * .09) * ramp(y, h * .03) * ramp(x, w * .05) * ramp(w - 1 - x, w * .05)
+mask = ramp(h - 1 - y, h * .05) * ramp(y, h * .05) * ramp(x, w * .05) * ramp(w - 1 - x, w * .05)
 for i, f in enumerate(files):
     a = np.asarray(Image.open(f)).astype('f4')
     a[..., 3] *= mask

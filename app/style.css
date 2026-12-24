@@ -250,7 +250,7 @@ body {
   position: fixed;
   inset: -40px;
   z-index: 20;
-  background: radial-gradient(circle at 50% 60%, #fff 30%, #fff3c4 75%, #ffd97a);
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 60%), #fff 30%, #fff3c4 75%, #ffd97a);
   pointer-events: none;
 }
 

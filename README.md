@@ -36,6 +36,7 @@ app/                  l'application (servie telle quelle, sans compilation)
   style.css
   app.js              logique : dés, lancer, secousse, réglages, symboles
   dice3d.js           rendu 3D des dés (WebGL2)
+  motion.js           trajets des dés, calculés ensemble pour qu'ils ne se superposent pas
   dice/               modèle, gravures et lumière des dés, produits par Blender
   sw.js               service worker (hors ligne)
   manifest.webmanifest
