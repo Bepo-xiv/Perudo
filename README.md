@@ -35,9 +35,12 @@ app/                  l'application (servie telle quelle, sans compilation)
   index.html
   style.css
   app.js              logique : dés, lancer, secousse, réglages, symboles
+  dice3d.js           rendu 3D des dés (WebGL2)
+  dice/               modèle, gravures et lumière des dés, produits par Blender
   sw.js               service worker (hors ligne)
   manifest.webmanifest
   icons/
+blender/              scripts Blender qui produisent le contenu de app/dice/
 .github/workflows/pages.yml   déploiement automatique sur GitHub Pages
 ```
 
@@ -46,6 +49,17 @@ app/                  l'application (servie telle quelle, sans compilation)
 Dans `app/app.js`, ajoutez une entrée à l'objet `LOGOS` : un dessin SVG dans
 un carré de 100 × 100. `currentColor` prend la couleur des points, et les classes
 `cut` (remplissage) et `cut-s` (contour) prennent la couleur du dé, pour évider.
+
+Pour que le symbole soit gravé sur les dés en 3D, refaites ensuite les gravures
+(Python 3.13, `pip install bpy pillow scipy`, et Playwright pour Node) :
+
+```sh
+cd blender
+node masks.js travail/masks
+python dice.py travail ../app/dice
+```
+
+Sans cette étape, les dés portant le nouveau symbole s'affichent en version simplifiée.
 
 ## Tester en local
 
