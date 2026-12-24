@@ -266,7 +266,6 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
   padding: 8px 14px calc(env(safe-area-inset-bottom) + 18px);
 }
 
@@ -349,14 +348,6 @@ body {
 }
 .close-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #6e4d12, 0 3px 6px rgba(0,0,0,.45), inset 0 1px 0 #fff4cf; }
 
-.hint {
-  margin: 0;
-  font-size: .85rem;
-  font-style: italic;
-  opacity: .75;
-}
-.hint:empty { display: none; }
-
 /* ---------- Réglages ---------- */
 .sheet {
   width: 100%;
@@ -419,8 +410,7 @@ body {
 
 @media (max-height: 700px) {
   .title { font-size: 1.3rem; }
-  .controls { gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
-  .hint { font-size: .75rem; }
+  .controls { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
