@@ -20,5 +20,5 @@ for i, f in enumerate(files):
     a = np.asarray(Image.open(f)).astype('f4')
     a[..., 3] *= mask
     sheet.paste(Image.fromarray((a + .5).astype('u1')), (i % COLS * w, i // COLS * h))
-sheet.save(sys.argv[2], quality=82, alpha_quality=85, method=6)
+sheet.save(sys.argv[2], quality=66, alpha_quality=60, method=6)
 print(sheet.size, os.path.getsize(sys.argv[2]) // 1024, 'Ko')
