@@ -18,9 +18,6 @@
 <body>
   <header class="top">
     <h1 class="title">Perudo</h1>
-    <button id="btn-settings" class="icon-btn" aria-label="Réglages">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
-    </button>
   </header>
 
   <main class="table">
@@ -31,19 +28,22 @@
   </main>
 
   <footer class="controls">
-    <div class="count" role="group" aria-label="Nombre de dés">
-      <button id="btn-minus" class="round-btn" aria-label="Perdre un dé">−</button>
-      <div class="count-label"><span id="count">5</span> <span id="count-word">dés</span></div>
-      <button id="btn-plus" class="round-btn" aria-label="Regagner un dé">+</button>
-    </div>
     <div class="actions">
-      <button id="btn-undo" class="undo-btn" aria-label="Annuler le dernier lancer" disabled>
+      <button id="btn-undo" class="wood-btn" aria-label="Annuler le dernier lancer" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 10.5 9 16v-3.6h6.2a4 4 0 0 1 0 8H12V23h3.2a6.6 6.6 0 0 0 0-13.2H9z"/></svg>
-        <span>Annuler</span>
       </button>
-      <button id="btn-roll" class="roll-btn">Lancer</button>
+      <button id="btn-minus" class="wood-btn" aria-label="Perdre un dé">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.4h14v3.2H5z"/></svg>
+      </button>
+      <button id="btn-roll" class="roll-btn"><span id="count">5</span></button>
+      <button id="btn-plus" class="wood-btn" aria-label="Regagner un dé">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 5h3.2v5.4H19v3.2h-5.4V19h-3.2v-5.4H5v-3.2h5.4z"/></svg>
+      </button>
+      <button id="btn-settings" class="wood-btn" aria-label="Réglages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
     </div>
-    <p id="hint" class="hint">ou secouez le téléphone</p>
+    <p id="hint" class="hint"></p>
   </footer>
 
   <dialog id="settings" class="sheet">
@@ -71,7 +71,7 @@
         </label>
       </section>
 
-      <button class="roll-btn small" value="close">Fermer</button>
+      <button class="close-btn" value="close">Fermer</button>
     </form>
   </dialog>
 
