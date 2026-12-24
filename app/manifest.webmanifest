@@ -1,8 +1,8 @@
 {
-  "name": "Perudo – le gobelet",
+  "name": "Perudo – dice cup",
   "short_name": "Perudo",
-  "description": "Le gobelet de Perudo dans votre poche : 5 dés, secouez et jouez.",
-  "lang": "fr",
+  "description": "A Perudo cup in your pocket: 5 dice, shake and play.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

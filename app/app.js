@@ -10,18 +10,18 @@ const MAX_DICE = 10;
 const STORAGE_KEY = 'perudo-state-v1';
 
 const COLORS = {
-  rouge:  { label: 'Rouge',  base: '#b8322a', light: '#e0574c', dark: '#6e170e', pip: '#fbf6ec' },
-  bleu:   { label: 'Bleu',   base: '#1f5aa6', light: '#4b86d1', dark: '#0d2c57', pip: '#fbf6ec' },
-  vert:   { label: 'Vert',   base: '#1d7d45', light: '#3eae6c', dark: '#0b3c1f', pip: '#fbf6ec' },
-  jaune:  { label: 'Jaune',  base: '#e3b31b', light: '#f7d763', dark: '#8a6406', pip: '#2b1d05' },
+  rouge:  { label: 'Red',  base: '#b8322a', light: '#e0574c', dark: '#6e170e', pip: '#fbf6ec' },
+  bleu:   { label: 'Blue',   base: '#1f5aa6', light: '#4b86d1', dark: '#0d2c57', pip: '#fbf6ec' },
+  vert:   { label: 'Green',   base: '#1d7d45', light: '#3eae6c', dark: '#0b3c1f', pip: '#fbf6ec' },
+  jaune:  { label: 'Yellow',  base: '#e3b31b', light: '#f7d763', dark: '#8a6406', pip: '#2b1d05' },
   orange: { label: 'Orange', base: '#d2611c', light: '#f08d4c', dark: '#6f2c06', pip: '#fbf6ec' },
-  violet: { label: 'Violet', base: '#6f3591', light: '#9b62bd', dark: '#351548', pip: '#fbf6ec' },
-  noir:   { label: 'Noir',   base: '#25221f', light: '#4d4843', dark: '#0a0908', pip: '#f2e6c8' },
-  blanc:  { label: 'Blanc',  base: '#ece6d8', light: '#ffffff', dark: '#a69d8a', pip: '#1d1a16' },
-  rose:      { label: 'Rose',      base: '#d0457f', light: '#ef7aaa', dark: '#6e1338', pip: '#fbf6ec' },
+  violet: { label: 'Purple', base: '#6f3591', light: '#9b62bd', dark: '#351548', pip: '#fbf6ec' },
+  noir:   { label: 'Black',   base: '#25221f', light: '#4d4843', dark: '#0a0908', pip: '#f2e6c8' },
+  blanc:  { label: 'White',  base: '#ece6d8', light: '#ffffff', dark: '#a69d8a', pip: '#1d1a16' },
+  rose:      { label: 'Pink',      base: '#d0457f', light: '#ef7aaa', dark: '#6e1338', pip: '#fbf6ec' },
   turquoise: { label: 'Turquoise', base: '#138f92', light: '#3fc0c2', dark: '#05484a', pip: '#fbf6ec' },
-  marron:    { label: 'Marron',    base: '#7a4524', light: '#a8693f', dark: '#3a1d0b', pip: '#f4e6c8' },
-  gris:      { label: 'Gris',      base: '#7d838b', light: '#aab0b8', dark: '#3d4248', pip: '#fbf6ec' },
+  marron:    { label: 'Brown',    base: '#7a4524', light: '#a8693f', dark: '#3a1d0b', pip: '#f4e6c8' },
+  gris:      { label: 'Grey',      base: '#7d838b', light: '#aab0b8', dark: '#3d4248', pip: '#fbf6ec' },
 };
 
 /* Éléments répétés des symboles, générés une fois. */
@@ -57,7 +57,7 @@ const NUCLEAR = rotated(3, 120, (a) => {
    .cut / .cut-s = couleur du dé (pour évider). */
 const LOGOS = {
   poisson: {
-    label: 'Poisson',
+    label: 'Fish',
     svg: `
       <path d="M8 50 C22 24 58 22 74 50 C58 78 22 76 8 50 Z"/>
       <path d="M70 50 L94 30 L87 50 L94 70 Z"/>
@@ -68,7 +68,7 @@ const LOGOS = {
       <path class="cut-s" d="M46 40 Q51 45 46 50 M46 50 Q51 55 46 60 M56 40 Q61 45 56 50 M56 50 Q61 55 56 60" stroke-width="2.2" stroke-linecap="round"/>`,
   },
   trefle: {
-    label: 'Trèfle',
+    label: 'Four-leaf clover',
     svg: `
       <g transform="translate(50 46) scale(1.2) translate(-50 -50)">
         ${CLOVER_LEAVES}
@@ -77,13 +77,13 @@ const LOGOS = {
       <path d="M50 50 Q55 74 68 94" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
   },
   soleil: {
-    label: 'Soleil',
+    label: 'Sun',
     svg: `
       ${SUN_RAYS}
       <circle cx="50" cy="50" r="21"/>`,
   },
   crane: {
-    label: 'Tête de mort',
+    label: 'Skull',
     svg: `
       <circle cx="50" cy="42" r="30"/>
       <rect x="33" y="56" width="34" height="26" rx="7"/>
@@ -100,7 +100,7 @@ const LOGOS = {
       <polygon points="${STAR}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>`,
   },
   erlenmeyer: {
-    label: 'Erlenmeyer',
+    label: 'Erlenmeyer flask',
     svg: `
       <path d="M40 6 H60 Q64 6 64 10 Q64 14 60 14 H58 V36 Q58 39 60 42 L84 81 Q89 92 77 93 H23 Q11 92 16 81 L40 42 Q42 39 42 36 V14 H40 Q36 14 36 10 Q36 6 40 6 Z"/>
       <path class="cut" d="M48 14 V39 Q48 42 46.5 44.5 L24 82 Q22 86 26.5 86 H73.5 Q78 86 76 82 L53.5 44.5 Q52 42 52 39 V14 Z"/>
@@ -111,7 +111,7 @@ const LOGOS = {
       <path class="cut-s" d="M58 72 Q62 76 60 81" stroke-width="2.5" stroke-linecap="round"/>`,
   },
   horloge: {
-    label: 'Horloge',
+    label: 'Clock',
     svg: `
       <circle cx="50" cy="50" r="44"/>
       <circle class="cut" cx="50" cy="50" r="37"/>
@@ -120,7 +120,7 @@ const LOGOS = {
       <circle cx="50" cy="50" r="5"/>`,
   },
   bateau: {
-    label: 'Bateau',
+    label: 'Boat',
     svg: `
       <rect x="47.5" y="10" width="4.5" height="56"/>
       <path d="M52 10 L63 14 L52 18 Z"/>
@@ -131,7 +131,7 @@ const LOGOS = {
       <path d="M6 91 Q14 86 22 91 T38 91 T54 91 T70 91 T86 91 T96 90" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>`,
   },
   oeil: {
-    label: 'Œil',
+    label: 'Eye',
     svg: `
       <path d="M5 50 Q50 8 95 50 Q50 92 5 50 Z"/>
       <path class="cut" d="M14 50 Q50 18 86 50 Q50 82 14 50 Z"/>
@@ -141,20 +141,20 @@ const LOGOS = {
       <path d="M50 14 V4 M30 20 L25 11 M70 20 L75 11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
   },
   aimant: {
-    label: 'Aimant',
+    label: 'Magnet',
     svg: `
       <path d="M29 22 V54 A21 21 0 0 0 71 54 V22" fill="none" stroke="currentColor" stroke-width="17"/>
       <path class="cut-s" d="M19 36 H39 M61 36 H81" stroke-width="3"/>
       <path d="M29 4 V11 M17 8 L21 13 M41 8 L37 13 M71 4 V11 M59 8 L63 13 M83 8 L79 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
   },
   nucleaire: {
-    label: 'Nucléaire',
+    label: 'Nuclear',
     svg: `
       ${NUCLEAR}
       <circle cx="50" cy="50" r="8.5"/>`,
   },
   couronne: {
-    label: 'Couronne',
+    label: 'Crown',
     svg: `
       <path d="M22 73 L22.5 38 L36 61 L50 28 L64 61 L77.5 38 L78 73 Z"/>
       <rect x="22" y="76.5" width="56" height="7" rx="2"/>
@@ -447,7 +447,7 @@ function renderTray() {
 function renderCount() {
   if (primed()) Blast.load();
   $('count').textContent = state.count;
-  $('btn-roll').setAttribute('aria-label', `Lancer ${state.count} ${state.count > 1 ? 'dés' : 'dé'}`);
+  $('btn-roll').setAttribute('aria-label', `Roll ${state.count} ${state.count === 1 ? 'die' : 'dice'}`);
   $('btn-minus').disabled = state.count <= MIN_DICE;
   $('btn-plus').disabled = state.count >= MAX_DICE;
   $('btn-roll').disabled = phase !== 'idle' || state.count === 0;
@@ -758,7 +758,7 @@ const SHAKE_WINDOW = 700; // …dans ce délai (ms) pour lancer
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a || a.x === null) return;
-  if (!motionSeen) { motionSeen = true; updateHint(); }
+  motionSeen = true;
   if (!state.shake) return;
   if (last) {
     const delta = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z);
@@ -786,14 +786,7 @@ function needsPermission() {
 function askMotionPermission() {
   if (!state.shake || motionSeen || motionAsked || !needsPermission()) return;
   motionAsked = true;
-  DeviceMotionEvent.requestPermission().then(updateHint).catch(() => {});
-}
-
-function updateHint() {
-  const hint = $('hint');
-  if (!state.shake || typeof DeviceMotionEvent === 'undefined') hint.textContent = 'touchez le nombre pour lancer';
-  else if (needsPermission() && !motionSeen) hint.textContent = 'touchez le nombre pour lancer et activer la secousse';
-  else hint.textContent = 'touchez le nombre ou secouez pour lancer';
+  DeviceMotionEvent.requestPermission().catch(() => {});
 }
 
 /* ---------------- Réglages ---------------- */
@@ -877,7 +870,6 @@ $('opt-shake').addEventListener('change', (e) => {
   state.shake = e.target.checked;
   save();
   askMotionPermission();
-  updateHint();
 });
 
 let resizeTimer = null;
@@ -910,7 +902,6 @@ Dice3D.start(() => {
 applyColor();
 renderTray();
 if (typeof DeviceMotionEvent !== 'undefined') window.addEventListener('devicemotion', onMotion);
-updateHint();
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
