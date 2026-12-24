@@ -4,7 +4,7 @@ Une application web pour téléphone qui remplace le gobelet et les dés du Peru
 Chaque joueur l'ouvre sur son propre téléphone et on joue autour de la table comme
 avec de vrais gobelets.
 
-**Adresse :** https://bepo-xiv.github.io/Perudo/
+**Adresse :** https://bepo-xiv.github.io/perudo/
 
 ## Fonctionnement
 
@@ -42,7 +42,7 @@ app/                  l'application (servie telle quelle, sans compilation)
   sw.js               service worker (hors ligne)
   manifest.webmanifest
   icons/
-blender/              scripts Blender qui produisent le contenu de app/dice/
+blender/              scripts Blender qui produisent app/dice/ et app/icons/
 .github/workflows/pages.yml   déploiement automatique sur GitHub Pages
 ```
 
@@ -61,7 +61,9 @@ node masks.js travail/masks
 python dice.py travail ../app/dice
 ```
 
-Sans cette étape, les dés portant le nouveau symbole s'affichent en version simplifiée.
+L'icône de l'application se refait de la même façon : `python icon.py travail ../app/icons`.
+
+Sans la gravure, les dés portant le nouveau symbole s'affichent en version simplifiée.
 
 ## Tester en local
 
