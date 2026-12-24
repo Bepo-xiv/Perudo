@@ -1,4 +1,4 @@
-"""Rendu Cycles de l'explosion (images .vdb de vdb_write.py), sur fond transparent.
+"""Rendu Cycles de l'explosion (images .vdb de vdb_write.py), vue de dessus, sur fond transparent.
 
     python explosion_render.py <dossier> <largeur> <échantillons> <image> [<image> ...]
 """
@@ -8,7 +8,8 @@ import sys
 
 import bpy
 
-VIEW = (5.0, 7.0)          # largeur et hauteur cadrées : toute la boîte simulée
+VIEW = 6.5                 # largeur cadrée au sol : toute la boîte simulée
+HEIGHT = 17                # de la caméra ; le nuage grossit en montant vers elle
 
 
 def material():
@@ -62,16 +63,16 @@ def main(folder, width, samples, frames):
     s.cycles.use_denoising = True
     s.cycles.volume_bounces = 3
     s.render.film_transparent = True
-    s.render.resolution_x, s.render.resolution_y = width, round(width * VIEW[1] / VIEW[0])
+    s.render.resolution_x, s.render.resolution_y = width, width
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGBA'
     s.view_settings.view_transform = 'Standard'
     s.view_settings.exposure = -.35
 
     cam = bpy.data.cameras.new('Cam')
-    cam.type, cam.ortho_scale = 'ORTHO', max(VIEW)
+    cam.angle = 2 * math.atan(VIEW / 2 / HEIGHT)
     co = bpy.data.objects.new('Cam', cam)
-    co.location, co.rotation_euler = (0, -15, VIEW[1] / 2), (math.pi / 2, 0, 0)
+    co.location = (0, 0, HEIGHT)
     s.collection.objects.link(co)
     s.camera = co
     for rot, power, col in (((.85, -.7, 0), 5.0, (1, .92, .80)), ((-1.0, .9, 0), 2.2, (.70, .82, 1))):

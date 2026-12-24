@@ -2,15 +2,15 @@
 
 /* =========================================================
    Effet d'explosion, dessiné sur un canvas plein écran placé
-   sous les dés : champignon simulé et rendu dans Blender
-   (blender/explosion_*.py), éclair, onde de choc et étincelles
+   sous les dés : nuage vu de dessus, simulé et rendu dans
+   Blender (blender/explosion_*.py), éclair, onde de choc et étincelles
    aux points d'impact sur les bords.
    ========================================================= */
 
 const Blast = (() => {
   const DURATION = 2380; // se dissipe quand les dés se posent
   /* Planche d'images : colonnes, nombre d'images, taille d'une image. */
-  const SHEET = { src: 'dice/blast.webp', cols: 10, frames: 50, w: 320, h: 448 };
+  const SHEET = { src: 'dice/blast.webp', cols: 10, frames: 50, size: 384 };
   let sheet = null;
   let canvas = null;
   let frame = 0;
@@ -27,18 +27,18 @@ const Blast = (() => {
   }
 
   /* Deux images voisines sont fondues ensemble pour un mouvement continu. */
-  function drawCloud(x, t, w, ox, oy) {
+  function drawCloud(x, t, w, h, ox, oy) {
     if (!sheet || !sheet.complete || !sheet.naturalWidth) return;
-    const height = Math.max(oy * 1.14, w * 1.4);
-    const width = height * SHEET.w / SHEET.h;
+    const { size, cols } = SHEET;
+    const wide = Math.max(w * 1.45, h * .85);      // le nuage déborde de l'écran
     const pos = t * (SHEET.frames - 1);
     const i = Math.floor(pos);
     const fade = 1 - clamp01((t - .66) / .32);
     [[i, 1 - pos + i], [Math.min(i + 1, SHEET.frames - 1), pos - i]].forEach(([k, a], n) => {
       x.globalAlpha = a * fade;
       x.globalCompositeOperation = n ? 'lighter' : 'source-over';
-      x.drawImage(sheet, (k % SHEET.cols) * SHEET.w, Math.floor(k / SHEET.cols) * SHEET.h, SHEET.w, SHEET.h,
-        ox - width / 2, oy + height * .06 - height, width, height);
+      x.drawImage(sheet, (k % cols) * size, Math.floor(k / cols) * size, size, size,
+        ox - wide / 2, oy - wide / 2, wide, wide);
     });
     x.globalAlpha = 1;
     x.globalCompositeOperation = 'source-over';
@@ -91,9 +91,11 @@ const Blast = (() => {
     }
   }
 
-  function flash() {
+  function flash(ox, oy) {
     const el = document.createElement('div');
     el.className = 'flash';
+    el.style.setProperty('--x', `${ox + 40}px`);           // .flash déborde de 40 px
+    el.style.setProperty('--y', `${oy + 40}px`);
     document.body.appendChild(el);
     el.animate([{ opacity: 1 }, { opacity: .85, offset: .12 }, { opacity: 0 }],
       { duration: 650, easing: 'ease-out', fill: 'forwards' }).finished
@@ -121,13 +123,13 @@ const Blast = (() => {
     const x = canvas.getContext('2d');
     x.scale(dpr, dpr);
     const start = performance.now();
-    flash();
+    flash(ox, oy);
     const tick = (now) => {
       const ms = Math.max(0, now - start);
       const t = ms / DURATION;
       if (t >= 1) { stop(); return; }
       x.clearRect(0, 0, w, h);
-      drawCloud(x, t, w, ox, oy);
+      drawCloud(x, t, w, h, ox, oy);
       drawFireball(x, t, w, h, ox, oy);
       drawWaves(x, t, w, h, ox, oy);
       drawHits(x, hits, ms);

@@ -21,8 +21,8 @@ for path in sorted(glob.glob(os.path.join(folder, 'npz', '*.npz'))):
         g = vdb.FloatGrid()
         g.copyFromArray(a)
         g.name = name
-        # Boîte de 7 unités de haut, posée au sol et centrée.
-        size = 7 / n[2]
+        # Boîte de 6,5 unités de côté, posée au sol et centrée.
+        size = 6.5 / n[0]
         g.transform = vdb.createLinearTransform([
             [size, 0, 0, 0], [0, size, 0, 0], [0, 0, size, 0],
             [-n[0] * size / 2, -n[1] * size / 2, 0, 1]])
