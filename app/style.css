@@ -219,6 +219,23 @@ body {
 .logo .cut   { fill: var(--die-base); }
 .logo .cut-s { fill: none; stroke: var(--die-base); }
 
+/* ---------- Dés en 3D (dice3d.js) ---------- */
+.dice3d {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Les éléments HTML ne servent plus qu'à porter positions et animations. */
+.solid .tray { perspective: none; z-index: 7; }
+.solid .palifico { z-index: 8; }
+.solid .shadow, .solid .cube > *, .solid .slot.hot .place::before { display: none; }
+/* Filigrane en haut au centre : aucune face n'y a de point. */
+.solid .omen { transform: none; top: 15%; left: 0; right: 0; text-align: center; opacity: .34; }
+
 /* ---------- Explosion ---------- */
 .blast {
   position: fixed;
@@ -238,7 +255,7 @@ body {
 }
 
 /* Les dés projetés passent devant le nuage et les boutons. */
-.exploding .tray { z-index: 6; pointer-events: none; }
+.exploding .tray { z-index: 7; pointer-events: none; }
 
 .slot.hot { z-index: 3; }
 .slot.hot .place::before {

@@ -2,97 +2,50 @@
 
 /* =========================================================
    Effet d'explosion, dessiné sur un canvas plein écran placé
-   sous les dés : boule de feu, onde de choc, champignon de
-   fumée et étincelles aux points d'impact sur les bords.
+   sous les dés : champignon simulé et rendu dans Blender
+   (blender/explosion_*.py), éclair, onde de choc et étincelles
+   aux points d'impact sur les bords.
    ========================================================= */
 
 const Blast = (() => {
   const DURATION = 2380; // se dissipe quand les dés se posent
-  /* Du plus chaud au plus froid. */
-  const HEAT = [
-    [255, 252, 230], [255, 226, 130], [255, 170, 50], [236, 98, 24],
-    [168, 52, 22], [104, 58, 46], [84, 74, 70], [66, 62, 62],
-  ];
-  let sprites = null;
+  /* Planche d'images : colonnes, nombre d'images, taille d'une image. */
+  const SHEET = { src: 'dice/blast.webp', cols: 10, frames: 50, w: 320, h: 448 };
+  let sheet = null;
   let canvas = null;
   let frame = 0;
 
   const clamp01 = (n) => Math.max(0, Math.min(1, n));
   const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
-  const between = (a, b) => a + Math.random() * (b - a);
 
-  /* Une bouffée = un disque flou, préparé une fois par couleur. */
-  function makeSprites() {
-    return HEAT.map(([r, g, b]) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 96;
-      const x = c.getContext('2d');
-      const grad = x.createRadialGradient(40, 36, 4, 48, 48, 47);
-      const lit = [r, g, b].map((v) => Math.min(255, Math.round(v * 1.18 + 8)));
-      grad.addColorStop(0, `rgba(${lit},.95)`);
-      grad.addColorStop(.55, `rgba(${r},${g},${b},.8)`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      x.fillStyle = grad;
-      x.fillRect(0, 0, 96, 96);
-      return c;
+  /* Charge la planche à l'avance, pour qu'elle soit prête à temps. */
+  function load() {
+    if (sheet) return;
+    sheet = new Image();
+    sheet.src = SHEET.src;
+    sheet.decode().catch(() => { sheet = null; });
+  }
+
+  /* Deux images voisines sont fondues ensemble pour un mouvement continu. */
+  function drawCloud(x, t, w, ox, oy) {
+    if (!sheet || !sheet.complete || !sheet.naturalWidth) return;
+    const height = Math.max(oy * 1.14, w * 1.4);
+    const width = height * SHEET.w / SHEET.h;
+    const pos = t * (SHEET.frames - 1);
+    const i = Math.floor(pos);
+    const fade = 1 - clamp01((t - .66) / .32);
+    [[i, 1 - pos + i], [Math.min(i + 1, SHEET.frames - 1), pos - i]].forEach(([k, a], n) => {
+      x.globalAlpha = a * fade;
+      x.globalCompositeOperation = n ? 'lighter' : 'source-over';
+      x.drawImage(sheet, (k % SHEET.cols) * SHEET.w, Math.floor(k / SHEET.cols) * SHEET.h, SHEET.w, SHEET.h,
+        ox - width / 2, oy + height * .06 - height, width, height);
     });
-  }
-
-  function makePuffs() {
-    const puffs = [];
-    for (let i = 0; i < 34; i++) {
-      puffs.push({ kind: 'base', u: between(-1, 1), v: between(0, 1), size: between(.7, 1.2), cool: between(.1, .3) });
-    }
-    for (let i = 0; i < 46; i++) {
-      puffs.push({ kind: 'stem', u: between(-1, 1), v: i / 46, size: between(.7, 1.1), cool: between(-.05, .15) });
-    }
-    for (let i = 0; i < 100; i++) {
-      const a = between(0, Math.PI * 2);
-      const r = Math.sqrt(between(.05, 1));
-      puffs.push({ kind: 'cap', a, r, size: between(.75, 1.25), cool: r * .28 + between(-.08, .08) });
-    }
-    /* Le cœur, plus chaud, est dessiné en dernier. */
-    return puffs.sort((p, q) => q.cool - p.cool);
-  }
-
-  function drawCloud(x, puffs, t, w, h, cx, gy) {
-    const unit = Math.min(w, h * .62);
-    const rise = easeOut(t / .62);
-    const capY = gy - rise * Math.min(gy - unit * .3, h * .56);
-    const capW = unit * (.1 + .3 * easeOut(t / .7));
-    const capH = capW * .56;
-    const alpha = clamp01(t / .04) * (1 - clamp01((t - .68) / .32));
-    for (const p of puffs) {
-      let px;
-      let py;
-      let size;
-      if (p.kind === 'cap') {
-        /* Les bords s'enroulent vers le bas, comme un anneau de fumée. */
-        const roll = p.a + Math.sign(Math.cos(p.a) || 1) * t * 1.5;
-        px = cx + Math.cos(roll) * p.r * capW;
-        py = capY + Math.sin(roll) * p.r * capH;
-        size = capW * .62 * p.size;
-      } else if (p.kind === 'stem') {
-        py = gy + (capY - gy) * p.v;
-        const waist = .16 + .2 * (2 * p.v - .9) ** 2;
-        px = cx + p.u * capW * waist + Math.sin(p.v * 9 + t * 7) * capW * .03;
-        size = capW * .42 * p.size;
-      } else {
-        const spread = easeOut(t / .55);
-        px = cx + p.u * spread * unit * .46;
-        py = gy + (p.v - .6) * capW * .22;
-        size = capW * .46 * p.size * (1.15 - Math.abs(p.u) * .45);
-      }
-      const heat = clamp01(t * 1.45 + p.cool);
-      const img = sprites[Math.min(HEAT.length - 1, Math.floor(heat * HEAT.length))];
-      x.globalAlpha = alpha * .8;
-      x.drawImage(img, px - size, py - size, size * 2, size * 2);
-    }
     x.globalAlpha = 1;
+    x.globalCompositeOperation = 'source-over';
   }
 
   function drawFireball(x, t, w, h, ox, oy) {
-    const k = 1 - clamp01(t / .3);
+    const k = (1 - clamp01(t / .2)) * .9;
     if (k <= 0) return;
     const r = Math.max(w, h) * (.12 + .5 * easeOut(t / .22));
     const g = x.createRadialGradient(ox, oy, 0, ox, oy, r);
@@ -156,7 +109,7 @@ const Blast = (() => {
   /* (ox, oy) : point de détonation. hits : [{ t, x, y, nx, ny, power }] */
   function play(ox, oy, hits) {
     stop();
-    sprites = sprites || makeSprites();
+    load();
     const w = window.innerWidth;
     const h = window.innerHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -167,7 +120,6 @@ const Blast = (() => {
     document.body.appendChild(canvas);
     const x = canvas.getContext('2d');
     x.scale(dpr, dpr);
-    const puffs = makePuffs();
     const start = performance.now();
     flash();
     const tick = (now) => {
@@ -175,7 +127,7 @@ const Blast = (() => {
       const t = ms / DURATION;
       if (t >= 1) { stop(); return; }
       x.clearRect(0, 0, w, h);
-      drawCloud(x, puffs, t, w, h, ox, oy);
+      drawCloud(x, t, w, ox, oy);
       drawFireball(x, t, w, h, ox, oy);
       drawWaves(x, t, w, h, ox, oy);
       drawHits(x, hits, ms);
@@ -184,5 +136,5 @@ const Blast = (() => {
     frame = requestAnimationFrame(tick);
   }
 
-  return { play };
+  return { load, play };
 })();

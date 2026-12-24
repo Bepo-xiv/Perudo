@@ -186,7 +186,10 @@ const ORIENT = {
   3: [-90, 0],
   4: [90, 0],
 };
-const TILT = 'rotateX(-11deg) rotateY(9deg)';
+const TILT = 'rotateX(-11deg) rotateY(9deg)'; // affichage simple seulement
+
+/* Dés modélisés dans Blender (dice3d.js), ou affichage simple en secours. */
+const solid = () => Dice3D.active() && Dice3D.has(state.logo);
 
 /* ---------------- État ---------------- */
 
@@ -272,7 +275,7 @@ function faceHTML(v, cls = '') {
 
 function cubeTransform(d, v) {
   const [x, y] = ORIENT[v];
-  return `${TILT} rotateX(${x + 360 * d.turnsX}deg) rotateY(${y + 360 * d.turnsY}deg)`;
+  return `${solid() ? '' : TILT} rotateX(${x + 360 * d.turnsX}deg) rotateY(${y + 360 * d.turnsY}deg)`;
 }
 
 /* Met en valeur la face du résultat et assombrit les faces latérales. */
@@ -289,6 +292,7 @@ function showNow(d, v) {
   d.cube.style.transform = cubeTransform(d, v);
   settle(d, v);
   void d.cube.offsetWidth;
+  Dice3D.wake();
   requestAnimationFrame(() => d.cube.classList.remove('instant'));
 }
 
@@ -321,10 +325,11 @@ function labelFor(v) {
   return v === 1 ? LOGOS[state.logo].label : String(v);
 }
 
-/* Encombrement d'un dé posé : un carré tourné, un peu plus grand que le dé
-   et décalé vers le haut à gauche pour couvrir les faces latérales visibles. */
+/* Encombrement d'un dé en affichage simple : un carré tourné, un peu plus
+   grand que le dé et décalé pour couvrir les faces latérales visibles. */
 const FOOT_HALF = 0.64;              // demi-côté, en tailles de dé
 const FOOT_SHIFT = [-0.08, -0.1];    // décalage du centre, en tailles de dé
+const GAP = 0.05;                    // marge autour d'un dé en 3D
 const MAX_TILT = 30;                 // rotation à plat maximale (degrés)
 
 function computeLayout() {
@@ -333,25 +338,40 @@ function computeLayout() {
   const n = Math.max(state.count, 1);
   // Taille telle que les dés n'occupent qu'environ un tiers du tapis.
   const fit = Math.sqrt((0.32 * w * h) / (n * (2 * FOOT_HALF) ** 2));
-  layout = { w, h, size: Math.max(30, Math.min(92, w / 3.6, h / 3, fit)) };
+  layout = { w, h, eye: { x: w * .5, y: h * .8 }, size: Math.max(30, Math.min(92, w / 3.6, h / 3, fit)) };
   tray.style.setProperty('--die-size', `${layout.size.toFixed(1)}px`);
 }
 
+/* Contour d'un dé posé, vu de l'œil du joueur : des points et les directions
+   de ses côtés. En 3D, c'est l'enveloppe du dessus et de la base du dé ;
+   la base, plus loin de l'œil, paraît plus petite et décalée. */
 function footprint(x, y, deg, s) {
   const t = (deg * Math.PI) / 180;
   const c = Math.cos(t);
   const sn = Math.sin(t);
-  const [ox, oy] = FOOT_SHIFT;
-  return { x: x + s * (ox * c - oy * sn), y: y + s * (ox * sn + oy * c), t, r: FOOT_HALF * s };
+  const square = (cx, cy, half) => [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+    .map(([a, b]) => ({ x: cx + half * (a * c - b * sn), y: cy + half * (a * sn + b * c) }));
+  const axes = [[c, sn], [-sn, c]];
+  if (!solid()) {
+    const [ox, oy] = FOOT_SHIFT;
+    return { axes, pts: square(x + s * (ox * c - oy * sn), y + s * (ox * sn + oy * c), FOOT_HALF * s) };
+  }
+  const { eye } = layout;
+  const k = Dice3D.distance / (Dice3D.distance + s);
+  const half = s * (.5 + GAP);
+  const bx = eye.x + (x - eye.x) * k;
+  const by = eye.y + (y - eye.y) * k;
+  const len = Math.hypot(bx - x, by - y) || 1;
+  axes.push([-(by - y) / len, (bx - x) / len]);
+  return { axes, pts: [...square(x, y, half), ...square(bx, by, half * k)] };
 }
 
-/* Deux carrés tournés se touchent-ils ? (théorème des axes séparateurs) */
+/* Deux contours convexes se touchent-ils ? (théorème des axes séparateurs) */
 function collide(a, b) {
-  for (const t of [a.t, a.t + Math.PI / 2, b.t, b.t + Math.PI / 2]) {
-    const ux = Math.cos(t);
-    const uy = Math.sin(t);
-    const reach = (f) => f.r * (Math.abs(Math.cos(f.t - t)) + Math.abs(Math.sin(f.t - t)));
-    if (Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy) >= reach(a) + reach(b)) return false;
+  for (const [ux, uy] of [...a.axes, ...b.axes]) {
+    const pa = a.pts.map((p) => p.x * ux + p.y * uy);
+    const pb = b.pts.map((p) => p.x * ux + p.y * uy);
+    if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false;
   }
   return true;
 }
@@ -367,8 +387,7 @@ function tryScatter(s) {
       const y = rand(0, h);
       const deg = rand(-MAX_TILT, MAX_TILT);
       const f = footprint(x, y, deg, s);
-      const out = Math.SQRT2 * f.r;
-      if (f.x < out || f.x > w - out || f.y < out || f.y > h - out) continue;
+      if (f.pts.some((q) => q.x < 0 || q.x > w || q.y < 0 || q.y > h)) continue;
       if (spots.some((o) => collide(o.f, f))) continue;
       spot = { x, y, deg, f };
     }
@@ -399,6 +418,7 @@ function scatter() {
 }
 
 function renderTray() {
+  document.body.classList.toggle('solid', solid());
   tray.innerHTML = '';
   dice.length = 0;
   computeLayout();
@@ -409,11 +429,13 @@ function renderTray() {
   }
   scatter();
   if (!spareUsed) makePreds();
+  Dice3D.wake();
   requestAnimationFrame(() => dice.forEach((d) => d.cube.classList.remove('instant')));
   renderCount();
 }
 
 function renderCount() {
+  if (primed()) Blast.load();
   $('count').textContent = state.count;
   $('count-word').textContent = state.count > 1 ? 'dés' : 'dé';
   $('btn-minus').disabled = state.count <= MIN_DICE;
@@ -450,6 +472,7 @@ function applyColor() {
   s.setProperty('--die-light', c.light);
   s.setProperty('--die-dark', c.dark);
   s.setProperty('--die-pip', c.pip);
+  Dice3D.wake();
 }
 
 /* ---------------- Toucher un dé ---------------- */
@@ -502,6 +525,7 @@ function beginShake() {
   undo = snapshot();
   renderCount();
   $('btn-roll').classList.add('shaking');
+  Dice3D.wake();
   dice.forEach((d, k) => {
     const o = cornerOffset(d);
     d.cube.classList.remove('settled');
@@ -529,7 +553,10 @@ function endShake() {
   save();
   scatter();
 
-  const lift = layout.size * .14;
+  // Rebond de h tailles de dé : en hauteur en 3D, vers le haut de l'écran sinon.
+  const hop = (h) => (solid() ? `translate(0, 0) scale(${1 + h / Dice3D.hop})`
+    : `translate(0, ${-h * .28 * layout.size}px) scale(1)`);
+  Dice3D.wake();
   dice.forEach((d, i) => {
     const delay = i * 60;
     if (d.anim) d.anim.cancel();
@@ -538,9 +565,9 @@ function endShake() {
       { transform: `translate(${o.x}px, ${o.y}px) scale(.6)`, opacity: 0, offset: 0 },
       { opacity: 1, offset: .12 },
       { transform: 'translate(0, 0) scale(1)', offset: .6, easing: 'ease-out' },
-      { transform: `translate(0, ${-lift}px) scale(1)`, offset: .72, easing: 'ease-in' },
+      { transform: hop(.5), offset: .72, easing: 'ease-in' },
       { transform: 'translate(0, 0) scale(1)', offset: .84, easing: 'ease-out' },
-      { transform: `translate(0, ${-lift / 3}px) scale(1)`, offset: .92, easing: 'ease-in' },
+      { transform: hop(.16), offset: .92, easing: 'ease-in' },
       { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 1 },
     ], { duration: 1000, delay, easing: 'cubic-bezier(.2,.7,.35,1)', fill: 'backwards' });
     d.turnsX += Math.random() < .5 ? 2 : 3;
@@ -572,8 +599,12 @@ const FUSE = 700;       // rapprochement des deux dés avant la détonation (ms)
 const FLIGHT = 2300;    // vol des dés après la détonation (ms)
 const BOUNCE = 0.86;    // vitesse conservée à chaque choc sur un bord
 
+function primed() {
+  return combo('jaune', 'nucleaire');
+}
+
 function critical() {
-  return combo('jaune', 'nucleaire')
+  return primed()
     && state.values.slice(0, state.count).filter((v) => v === 1).length === 2;
 }
 
@@ -739,6 +770,7 @@ function detonate(group, start, origin, calm) {
 
   if (!calm) {
     Blast.play(origin.x, origin.y, allHits);
+    Dice3D.flash(origin.x, origin.y);
     quake();
     vibrate([260, 40, 90, 50, 70, 60, 60, 80, 45, 110, 30]);
   }
@@ -934,6 +966,21 @@ window.addEventListener('resize', () => {
 });
 
 /* ---------------- Démarrage ---------------- */
+
+/* Ce que le rendu 3D doit dessiner, relu à chaque image. */
+Dice3D.start(() => {
+  const r = tray.getBoundingClientRect();
+  const o = document.body.getBoundingClientRect();   // l'écran peut trembler
+  const c = COLORS[state.color];
+  const left = r.left - o.left;
+  const top = r.top - o.top;
+  return {
+    slots: solid() ? dice.map((d) => d.el) : [],
+    size: layout.size, logo: state.logo, base: c.base, pip: c.pip, left, top,
+    eye: { x: left + layout.eye.x, y: top + layout.eye.y },
+    busy: phase !== 'idle',
+  };
+}, renderTray);
 
 applyColor();
 renderTray();

@@ -1,9 +1,15 @@
 /* Service worker : l'appli fonctionne hors ligne une fois ouverte. */
-const CACHE = 'perudo-v7';
+const CACHE = 'perudo-v8';
 const ASSETS = [
   './',
   'index.html',
   'style.css',
+  'dice/model.js',
+  'dice/relief.png',
+  'dice/paint.png',
+  'dice/light.png',
+  'dice/blast.webp',
+  'dice3d.js',
   'blast.js',
   'app.js',
   'manifest.webmanifest',
