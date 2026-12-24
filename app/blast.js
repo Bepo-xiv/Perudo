@@ -10,7 +10,7 @@
 const Blast = (() => {
   const DURATION = 2380; // se dissipe quand les dés se posent
   /* Planche d'images : colonnes, nombre d'images, taille d'une image. */
-  const SHEET = { src: 'dice/blast.webp', cols: 10, frames: 60, w: 320, h: 448 };
+  const SHEET = { src: 'dice/blast.webp', cols: 10, frames: 50, w: 320, h: 448 };
   let sheet = null;
   let canvas = null;
   let frame = 0;

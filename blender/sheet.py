@@ -7,8 +7,9 @@ import numpy as np
 from PIL import Image
 
 COLS = 10
+FRAMES = 50      # ensuite, le nuage atteint le haut du cadre
 
-files = sorted(glob.glob(os.path.join(sys.argv[1], 'frames', '*.png')))
+files = sorted(glob.glob(os.path.join(sys.argv[1], 'frames', '*.png')))[:FRAMES]
 w, h = Image.open(files[0]).size
 sheet = Image.new('RGBA', (w * COLS, h * -(-len(files) // COLS)))
 # Bords estompés : la coupe du nuage au ras du sol ne se voit pas.

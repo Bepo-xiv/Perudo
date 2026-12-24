@@ -43,7 +43,7 @@ const Dice3D = (() => {
   uniform vec3 uCentre, uEye, uBase, uPip, uBlast;
   uniform vec3 uSH[9];
   uniform vec2 uAtlas;
-  uniform float uSize, uRadius, uRange, uSymbol, uDim, uHot, uFlash, uExposure;
+  uniform float uSize, uRadius, uRange, uSymbol, uDim, uHot, uFlash, uExposure, uShade;
   uniform bool uGround;
   uniform sampler2D uRelief, uPaint, uLight;
   const float PI = 3.14159265;
@@ -91,7 +91,7 @@ const Dice3D = (() => {
     s = s * s * (3.0 - 2.0 * s);
     float shade = 1.0 - (1.0 - clamp(ao * .85, 0.0, .72)) * mix(.42, 1.0, s);
     float glow = uHot * exp(-2.2 * dot(p.xy, p.xy)) * edge;
-    float a = shade * edge * .92;
+    float a = shade * edge * .92 * uShade;
     frag = vec4(vec3(.55, 1.0, .16) * glow, max(a * (1.0 - glow), glow * .55));
   }
 
@@ -265,18 +265,21 @@ const Dice3D = (() => {
     const h = canvas.clientHeight;
     const dpr = Math.min(2.5, window.devicePixelRatio || 1);
     const flash = blast ? Math.exp(-(now - blast.start) / 520) * 5 : 0;
-    if (flash < .01) blast = null;
+    // Pendant l'explosion, les ombres au sol s'effacent : le nuage est devant.
+    const age = blast ? now - blast.start : Infinity;
+    const shade = Math.min(1, Math.max(1 - age / 120, (age - 1500) / 700, 0));
+    if (age > 2600) blast = null;
 
-    const key = JSON.stringify([poses, s.size, s.logo, s.base, s.eye, w, h, flash]);
+    const key = JSON.stringify([poses, s.size, s.logo, s.base, s.eye, w, h, flash, shade]);
     still = key === last && !s.busy ? still + 1 : 0;
     if (key !== last) {
       last = key;
-      draw(s, poses, w, h, dpr, flash);
+      draw(s, poses, w, h, dpr, flash, shade);
     }
     if (still < 20) raf = requestAnimationFrame(frame);
   }
 
-  function draw(s, poses, w, h, dpr, flash) {
+  function draw(s, poses, w, h, dpr, flash, shade) {
     const W = Math.round(w * dpr);
     const H = Math.round(h * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
@@ -290,9 +293,11 @@ const Dice3D = (() => {
     gl.uniform1f(loc.uSize, s.size);
     gl.uniform1f(loc.uSymbol, 5 + M.faces.indexOf(s.logo));
     gl.uniform1f(loc.uFlash, flash);
+    gl.uniform1f(loc.uShade, shade);
     if (blast) gl.uniform3f(loc.uBlast, blast.x, blast.y, 90);
     const seen = poses.map((p) => ({ ...p, x: p.x + s.left, y: p.y + s.top }))
-      .filter((p) => p.x < w + s.size * .5 + 8 && p.y < h + s.size * .5 + 8);
+      .filter((p) => p.x < w + s.size * .5 + 8 && p.y < h + s.size * .5 + 8)
+      .sort((a, b) => a.z - b.z);
     for (const ground of [true, false]) {
       gl.uniform1i(loc.uGround, ground ? 1 : 0);
       gl.bindVertexArray(ground ? vaoGround : vaoDie);
@@ -302,6 +307,8 @@ const Dice3D = (() => {
         gl.uniform3f(loc.uCentre, p.x, p.y, p.z);
         gl.uniform1f(loc.uDim, p.dim);
         gl.uniform1f(loc.uHot, p.hot);
+        // En vol, un dé passe devant l'autre au lieu de le traverser.
+        if (!ground) gl.clear(gl.DEPTH_BUFFER_BIT);
         if (ground) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         else gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
       }
