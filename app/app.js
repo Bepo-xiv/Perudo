@@ -447,7 +447,7 @@ function renderTray() {
 function renderCount() {
   if (primed()) Blast.load();
   $('count').textContent = state.count;
-  $('count-word').textContent = state.count > 1 ? 'dés' : 'dé';
+  $('btn-roll').setAttribute('aria-label', `Lancer ${state.count} ${state.count > 1 ? 'dés' : 'dé'}`);
   $('btn-minus').disabled = state.count <= MIN_DICE;
   $('btn-plus').disabled = state.count >= MAX_DICE;
   $('btn-roll').disabled = phase !== 'idle' || state.count === 0;
@@ -791,9 +791,9 @@ function askMotionPermission() {
 
 function updateHint() {
   const hint = $('hint');
-  if (!state.shake || typeof DeviceMotionEvent === 'undefined') hint.textContent = '';
-  else if (needsPermission() && !motionSeen) hint.textContent = 'touchez Lancer pour activer la secousse';
-  else hint.textContent = 'ou secouez le téléphone';
+  if (!state.shake || typeof DeviceMotionEvent === 'undefined') hint.textContent = 'touchez le nombre pour lancer';
+  else if (needsPermission() && !motionSeen) hint.textContent = 'touchez le nombre pour lancer et activer la secousse';
+  else hint.textContent = 'touchez le nombre ou secouez pour lancer';
 }
 
 /* ---------------- Réglages ---------------- */

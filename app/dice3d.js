@@ -249,7 +249,7 @@ const Dice3D = (() => {
     raf = 0;
     if (!gl || gl.isContextLost()) return;
     const s = source();
-    const dt = Math.min(100, now - lastTime);
+    const dt = Math.max(0, Math.min(100, now - lastTime));   // l'image peut être datée d'avant le réveil
     lastTime = now;
     const poses = s.slots.map((el) => {
       const p = pose(el, s.size);

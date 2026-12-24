@@ -9,10 +9,11 @@ avec de vrais gobelets.
 ## Fonctionnement
 
 - **Dés** : faces 2 à 6 en points, la 6e face (le « 1 ») porte un symbole.
-- **Lancer** : secouez le téléphone, ou touchez « Lancer ». Les dés arrivent du coin
+- **Lancer** : secouez le téléphone, ou touchez le bouton doré, qui
+  affiche le nombre de dés. Les dés arrivent du coin
   en bas à droite et se répartissent au hasard sur le tapis.
-  Sur iPhone, le premier appui sur « Lancer » demande l'accès aux capteurs de mouvement.
-- **Annuler** : remet les dés tels qu'ils étaient avant le dernier lancer
+  Sur iPhone, le premier appui sur ce bouton demande l'accès aux capteurs de mouvement.
+- **Annuler** (flèche) : remet les dés tels qu'ils étaient avant le dernier lancer
   (en cas de secousse involontaire).
 - **− / +** : de 0 à 10 dés (5 au départ).
 - **Palifico** : un badge s'affiche quand il ne reste qu'un dé.
